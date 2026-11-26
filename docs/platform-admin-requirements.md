@@ -1,8 +1,19 @@
 # Requisitos e regras de negócio — administração da plataforma
 
-Versão inicial: 11/11/2026. Documento de trabalho para o usuário e o responsável pelo servidor.
+Versão inicial: 11/11/2026. Atualizado na mesma data para a primeira funcionalidade completa, com interface e servidor.
 
-**Como ler:** “Confirmado” vem de pedido explícito do usuário ou de `product-decisions.md`; “Proposto” precisa de validação; “Pendente” é uma pergunta sem resposta. Aprovação visual não equivale à aprovação de regra de negócio. Nenhum comportamento descrito aqui está implementado.
+**Como ler:** “Confirmado” vem de pedido explícito do usuário ou de `product-decisions.md`; “Proposto” precisa de validação; “Pendente” é uma pergunta sem resposta. Aprovação visual não equivale à aprovação de regra de negócio. O trabalho de implementação começou; o registro de verificações informa o que foi efetivamente executado.
+
+## Primeiro incremento aprovado
+
+- Interface e servidor serão construídos juntos por funcionalidade.
+- Entrada por e-mail e senha, com contas individuais e sem cadastro público de administradores.
+- Dono e gerentes consultam todas as barbearias e valores financeiros. Este incremento é somente de leitura: gerentes não alteram cobranças nem permissões; nenhuma operação comercial de escrita será exposta.
+- Receita recorrente mensal é a soma das mensalidades das assinaturas ativas, em reais.
+- Datas civis e atraso usam America/Sao_Paulo. Atraso começa no dia seguinte ao vencimento quando houver saldo aberto, sem tolerância adicional.
+- Contagem de barbearias ativas usa o estado cadastral, independente de atraso ou assinatura. O filtro “Assinatura cancelada” refere-se à assinatura.
+- Histórico não pode ser reconstruído a partir da situação atual como se fosse dado passado confirmado. Meses sem registro permanecem ausentes.
+- Cadastro, alteração de plano, cancelamento, estorno, confirmação manual de pagamento, notificações e administração da equipe permanecem fora deste incremento.
 
 ## Objetivo e responsáveis
 
@@ -46,13 +57,14 @@ Busca geral, notificações, troca de espaço de trabalho, central de ajuda, ges
 
 ## Perfis e limites — pendentes
 
-Não considerar que “gerente” significa acesso total. Preencher a matriz com o usuário antes de implementar a proteção.
+Nesta versão, a permissão confirmada de dono e gerente limita-se às consultas deste painel, com alcance global. As operações de escrita abaixo permanecem pendentes para entregas futuras.
 
 | Ação | Dono da plataforma | Gerente da plataforma | Dono/gerente de barbearia |
 | --- | --- | --- | --- |
-| Entrar no painel da plataforma | Perfil confirmado; método pendente | Perfil confirmado; método pendente | Não é perfil deste painel |
-| Ver todas as barbearias ou somente atribuídas | Pendente | Pendente | Somente alcance próprio fora deste painel |
-| Ver valores financeiros e dados do responsável | Pendente | Pendente | Pendente no painel próprio |
+| Entrar no painel da plataforma | E-mail e senha individual | E-mail e senha individual | Não é perfil deste painel |
+| Ver todas as barbearias ou somente atribuídas | Todas | Todas | Somente alcance próprio fora deste painel |
+| Ver valores financeiros | Permitido | Permitido | Pendente no painel próprio |
+| Ver dados privados do responsável | Pendente além dos campos desta consulta | Pendente além dos campos desta consulta | Pendente |
 | Cadastrar/alterar barbearia | Pendente; preservar REQ-04 | Pendente; preservar REQ-04 | Cadastro após pagamento, conforme regra existente |
 | Alterar assinatura ou preço | Pendente | Pendente | Pendente |
 | Cancelar, reativar ou suspender | Pendente | Pendente | Pendente |
@@ -90,18 +102,18 @@ O servidor deverá especificar transições permitidas, efeitos e nomes finais. 
 | --- | --- | --- |
 | FIN-01 | Mensalidade | Confirmado: assinatura mensal. Preço, planos e descontos pendentes |
 | FIN-02 | Plano anual | Pendente; aparece na imagem como exemplo e não foi aprovado |
-| FIN-03 | Receita recorrente mensal | Proposto: soma do valor recorrente mensal elegível. Definir situações incluídas, descontos e posição histórica |
+| FIN-03 | Receita recorrente mensal | Confirmado para esta versão: soma das mensalidades das assinaturas ativas, em reais. Descontos e outras moedas não foram aprovados |
 | FIN-04 | Dinheiro recebido | Proposto: medida separada da recorrência. Definir data de confirmação, estornos, taxas e valores parciais |
-| FIN-05 | Gráfico | Pendente: qual medida financeira representa; o título final precisa dizer isso claramente |
-| FIN-06 | Atraso | Pendente: instante de vencimento, fuso, eventual tolerância e saldo em aberto |
+| FIN-05 | Gráfico | Confirmado: receita recorrente mensal; pontos passados exigem registros reais do respectivo mês |
+| FIN-06 | Atraso | Confirmado: saldo aberto e vencimento civil anterior à data atual em America/Sao_Paulo, sem tolerância adicional |
 | FIN-07 | Efeito do atraso | Pendente: avisos, bloqueio, suspensão, prazo e reativação |
 | FIN-08 | Cancelamento | Pendente: imediato ou ao fim do período; acesso e cobranças restantes |
 | FIN-09 | Mudança de plano | Pendente: vigência, diferença proporcional e próxima cobrança |
-| FIN-10 | Indicadores ativos | Pendente: o que conta como barbearia/assinatura ativa e em qual data |
+| FIN-10 | Indicadores ativos | Confirmado: posição atual; barbearias pelo estado cadastral ativo e assinaturas pela situação ativa, contadas separadamente |
 | FIN-11 | Comparação mensal | Proposto: comparar posições equivalentes; base zero/ausente não gera porcentagem inventada |
 | FIN-12 | Administração manual | Pendente: quem pode reemitir, perdoar, confirmar ou estornar; não implementar por inferência |
 
-Proposta para evitar erro de arredondamento: transportar dinheiro como valor inteiro em centavos acompanhado da moeda; deixar cálculo e arredondamento de negócio no servidor. Confirmar a convenção antes da integração. Valores de `R$ 199,00`, `R$ 99,00`, 128 contas e percentuais da imagem são fictícios.
+Convenção de implementação: transportar dinheiro em centavos inteiros, acompanhado de BRL (identificação do real); cálculos de totais e comparação ficam no servidor. Esta convenção não define preços. Valores de `R$ 199,00`, `R$ 99,00`, 128 contas e percentuais da imagem são fictícios.
 
 ## Proteções e qualidade propostas
 

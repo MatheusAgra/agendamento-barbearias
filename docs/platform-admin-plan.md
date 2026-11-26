@@ -2,7 +2,7 @@
 
 Data: 11/11/2026. Fluxo escolhido: Tradicional (documentos comuns antes da implementação).
 
-Estado: planejamento inicial. Nenhuma página, autenticação ou comunicação com o servidor foi implementada nesta entrega.
+Estado atualizado em 11/11/2026: implementação iniciada após novo pedido do usuário, com interface e servidor por funcionalidade. O primeiro incremento aprovado é de consulta, com entrada por contas individuais. Resultados efetivamente verificados serão registrados em `verification.md`.
 
 ## Objetivo e limites
 
@@ -115,7 +115,7 @@ O botão da imagem não autoriza cadastro administrativo livre. A regra aprovada
 5. **Conectar ao servidor:** substituir a origem demonstrativa por consultas reais, sem reescrever os blocos visuais. Resultado: estados e mensagens reais, com permissões conferidas pelo servidor.
 6. **Conferir a entrega:** aparência, uso por teclado, celular e os cenários de negócio desta página. Resultado: evidências e limitações em `verification.md`.
 
-As etapas acima são plano; esta sessão não autoriza marcar nenhuma como implementada. O servidor será desenvolvido pelo amigo do usuário; não criar classes, tabelas, autenticação ou integração de pagamento como parte deste planejamento.
+As etapas acima foram propostas no planejamento inicial. O pedido posterior autorizou interface e servidor juntos para este primeiro incremento de leitura; não autorizou operações de cadastro, pagamentos ou mudanças comerciais. O usuário e o amigo passam a colaborar por funcionalidade, conforme `product-decisions.md`.
 
 ## Critérios de conclusão da primeira página
 
