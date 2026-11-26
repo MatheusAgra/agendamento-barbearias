@@ -1,0 +1,31 @@
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      connection-init-sql: SET search_path TO backend_test
+  flyway:
+    enabled: true
+    schemas: backend_test
+    default-schema: backend_test
+    create-schemas: true
+    clean-disabled: true
+
+server:
+  address: 127.0.0.1
+  servlet:
+    session:
+      cookie:
+        secure: false
+
+app:
+  business-time-zone: America/Sao_Paulo
+  billing:
+    enabled: true
+    plan-name: Plano Mensal Teste
+    plan-amount-minor: 10000
+  asaas:
+    base-url: https://asaas.invalid/v3
+    api-key: test-asaas-api-key
+    webhook-token: test-asaas-webhook-token

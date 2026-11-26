@@ -64,10 +64,6 @@
       <plugin>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>
-        <configuration>
-          <!-- Não há classe inicial; habilitar ao implementar a inicialização do servidor. -->
-          <skip>true</skip>
-        </configuration>
       </plugin>
     </plugins>
   </build>
