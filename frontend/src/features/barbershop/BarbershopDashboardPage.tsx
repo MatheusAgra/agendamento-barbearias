@@ -367,7 +367,13 @@ export function BarbershopDashboardPage({
         <div className={styles.headerMeta}>
           <span className={styles.statusBadge}>
             <span
-              className={`${styles.dot} ${styles[`dot_${badge.tone}`]}`}
+              className={`${styles.dot} ${
+                badge.tone === 'success'
+                  ? styles.dotSuccess
+                  : badge.tone === 'warning'
+                    ? styles.dotWarning
+                    : styles.dotDanger
+              }`}
               aria-hidden="true"
             />
             <span>{badge.label}</span>

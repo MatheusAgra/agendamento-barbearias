@@ -62,15 +62,15 @@
   flex: none;
 }
 
-.dot_success {
+.dotSuccess {
   background: var(--color-success);
 }
 
-.dot_warning {
+.dotWarning {
   background: var(--color-warning);
 }
 
-.dot_danger {
+.dotDanger {
   background: var(--color-danger);
 }
 

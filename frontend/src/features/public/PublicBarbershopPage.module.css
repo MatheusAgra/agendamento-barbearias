@@ -182,29 +182,29 @@
   flex: none;
 }
 
-.livePill_open {
+.livePillOpen {
   border-color: rgb(142 230 168 / 40%);
   color: var(--color-text);
 }
 
-.livePill_open .liveDot {
+.livePillOpen .liveDot {
   background: var(--color-success);
 }
 
-.livePill_break {
+.livePillBreak {
   border-color: rgb(245 207 112 / 40%);
   color: var(--color-text);
 }
 
-.livePill_break .liveDot {
+.livePillBreak .liveDot {
   background: var(--color-warning);
 }
 
-.livePill_closed {
+.livePillClosed {
   color: var(--color-text-secondary);
 }
 
-.livePill_closed .liveDot {
+.livePillClosed .liveDot {
   background: var(--color-text-muted);
 }
 

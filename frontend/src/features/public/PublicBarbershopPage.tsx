@@ -292,7 +292,13 @@ export function PublicBarbershopPage({ slug }: PublicBarbershopPageProps) {
 
             {liveStatus ? (
               <div
-                className={`${styles.livePill} ${styles[`livePill_${liveStatus.state}`]}`}
+                className={`${styles.livePill} ${
+                  liveStatus.state === 'open'
+                    ? styles.livePillOpen
+                    : liveStatus.state === 'break'
+                      ? styles.livePillBreak
+                      : styles.livePillClosed
+                }`}
                 role="status"
               >
                 <span className={styles.liveDot} aria-hidden="true" />
