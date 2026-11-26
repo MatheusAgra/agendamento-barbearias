@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 export function useLocation() {
   const [location, setLocation] = useState(
@@ -12,12 +12,12 @@ export function useLocation() {
     return () => window.removeEventListener('popstate', update);
   }, []);
 
-  function navigate(path: string, replace = false) {
+  const navigate = useCallback((path: string, replace = false) => {
     if (replace) window.history.replaceState(null, '', path);
     else if (path !== window.location.pathname + window.location.search)
       window.history.pushState(null, '', path);
     setLocation(path);
-  }
+  }, []);
 
   return { location, navigate };
 }

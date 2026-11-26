@@ -13,6 +13,7 @@ import { ReadOnlyRecords } from '../features/platform/records/ReadOnlyRecords';
 import { AuditLogsPage } from '../features/platform/audit/AuditLogsPage';
 import { PlatformSettingsPage } from '../features/platform/settings/PlatformSettingsPage';
 import { TeamPage } from '../features/platform/team/TeamPage';
+import { PublicBarbershopPage } from '../features/public/PublicBarbershopPage';
 import { Feedback, LoadingBlock } from '../shared/components/Feedback';
 import { useLocation } from './navigation';
 import styles from './App.module.css';
@@ -27,6 +28,17 @@ const pagePaths: Record<PlatformPage, string> = {
   settings: '/platform/settings',
 };
 
+function extractPublicSlug(pathname: string): string | null {
+  if (!pathname.startsWith('/b/')) return null;
+  const raw = pathname.slice(3).replace(/\/+$/, '');
+  if (!raw) return null;
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
 export function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
@@ -35,7 +47,16 @@ export function App() {
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const { location, navigate } = useLocation();
 
+  const url = new URL(location, window.location.origin);
+  const publicSlug = extractPublicSlug(url.pathname);
+  const isPublicRoute = publicSlug !== null;
+
   useEffect(() => {
+    if (isPublicRoute) {
+      setLoading(false);
+      return;
+    }
+
     const controller = new AbortController();
     setLoading(true);
     setError(null);
@@ -53,7 +74,7 @@ export function App() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [revision]);
+  }, [revision, isPublicRoute]);
 
   const expireSession = useCallback(() => {
     setSession(null);
@@ -77,6 +98,11 @@ export function App() {
     }
   }
 
+  // Rota pública da barbearia (/b/:slug) deve abrir diretamente sem checar sessão.
+  if (publicSlug !== null) {
+    return <PublicBarbershopPage key={publicSlug} slug={publicSlug} />;
+  }
+
   if (loading)
     return (
       <main className={styles.loadingPage}>
@@ -96,7 +122,6 @@ export function App() {
         />
       </main>
     );
-  const url = new URL(location, window.location.origin);
 
   if (url.pathname === '/set-password') {
     return (

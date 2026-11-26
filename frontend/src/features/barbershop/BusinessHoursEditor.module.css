@@ -1,0 +1,234 @@
+.editor {
+  display: grid;
+  gap: 16px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.toolbarHint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.copyButton {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.copyButton:hover:not(:disabled) {
+  border-color: var(--color-accent);
+  background: var(--color-surface-selected);
+}
+
+.copyButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.daysList {
+  display: grid;
+  gap: 10px;
+}
+
+.dayRow {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+}
+
+.compact .dayRow {
+  padding: 12px;
+  gap: 10px;
+}
+
+.dayRowClosed {
+  background: rgb(16 17 19 / 55%);
+}
+
+.dayRowError {
+  border-color: rgb(255 155 168 / 55%);
+}
+
+.dayTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.dayIdentity {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.dayName {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.dayFullHint {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.statusToggle {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.statusToggleOpen {
+  border-color: rgb(142 230 168 / 45%);
+  background: rgb(142 230 168 / 10%);
+  color: var(--color-text);
+}
+
+.statusToggle:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.statusDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-text-muted);
+}
+
+.statusToggleOpen .statusDot {
+  background: var(--color-success);
+}
+
+.timesArea {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 16px;
+  align-items: end;
+}
+
+.compact .timesArea {
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.timePair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.timeField {
+  display: grid;
+  gap: 6px;
+}
+
+.timeField label {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.timeField input {
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 10px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  color: var(--color-text);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color-scheme: dark;
+}
+
+.timeField input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.breakArea {
+  display: grid;
+  gap: 10px;
+}
+
+.breakCheckbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.breakCheckbox input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.closedNote {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.dayErrorText {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-danger);
+}
+
+@media (max-width: 780px) {
+  .timesArea {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+
+@media (max-width: 560px) {
+  .statusToggle,
+  .copyButton,
+  .timeField input {
+    min-height: 44px;
+  }
+}

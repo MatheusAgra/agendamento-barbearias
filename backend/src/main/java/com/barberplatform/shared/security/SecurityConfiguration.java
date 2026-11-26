@@ -88,6 +88,7 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.GET, "/api/auth/password-links/validate").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/password-links/consume").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/webhooks/asaas").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/public/barbershops/{slug}").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/session/password").authenticated()
                         .requestMatchers("/api/platform/team", "/api/platform/team/**").hasAuthority("PLATFORM_OWNER")
                         .requestMatchers("/api/billing/**").hasAuthority("BARBERSHOP_OWNER")

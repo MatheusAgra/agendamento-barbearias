@@ -407,14 +407,51 @@
   gap: 8px;
 }
 
-.field label {
+.fieldGroup {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 18px;
+}
+
+.groupLegend {
+  padding: 0;
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.groupDivider {
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  margin: 4px 0;
+}
+
+.fieldLabelRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.charCounter {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+.field label,
+.groupFieldLabel {
   font-size: 13px;
   font-weight: 500;
   color: var(--color-text-secondary);
 }
 
 .field input,
-.field select {
+.field select,
+.field textarea {
   width: 100%;
   min-height: 44px;
   padding: 10px 14px;
@@ -426,8 +463,20 @@
   transition: border-color var(--transition-fast);
 }
 
+.field textarea {
+  min-height: 88px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.field input::placeholder,
+.field textarea::placeholder {
+  color: var(--color-text-muted);
+}
+
 .field input:disabled,
-.field select:disabled {
+.field select:disabled,
+.field textarea:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
@@ -436,6 +485,68 @@
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(140px, 1fr);
   gap: 16px;
+}
+
+.rowAddress {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.9fr);
+  gap: 16px;
+}
+
+.paletteGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.paletteOption {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.paletteOption:hover:not(:disabled) {
+  border-color: var(--color-control-border);
+  color: var(--color-text);
+}
+
+.paletteOptionSelected {
+  border-color: var(--swatch-color, var(--color-accent));
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+}
+
+.paletteOption:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.paletteSwatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--swatch-color, var(--color-accent));
+  flex: none;
+}
+
+.paletteLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .slugInputWrap {
@@ -648,9 +759,20 @@
   }
 }
 
+@media (max-width: 720px) {
+  .paletteGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 560px) {
   .billingSummary,
-  .rowTwo {
+  .rowTwo,
+  .rowAddress {
+    grid-template-columns: 1fr;
+  }
+
+  .paletteGrid {
     grid-template-columns: 1fr;
   }
 

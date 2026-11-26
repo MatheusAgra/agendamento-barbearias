@@ -6,6 +6,7 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
+import java.sql.Types;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -20,7 +21,12 @@ public class BarbershopRepository {
             rs.getString("state"),
             rs.getString("phone"),
             rs.getString("slug"),
-            rs.getString("status")
+            rs.getString("status"),
+            rs.getString("description"),
+            rs.getString("address_line"),
+            rs.getString("neighborhood"),
+            rs.getString("instagram_handle"),
+            rs.getString("accent_color")
     );
 
     private final NamedParameterJdbcTemplate jdbcTemplate;
@@ -31,7 +37,8 @@ public class BarbershopRepository {
 
     public Optional<BarbershopResponse> findByOwnerUserId(UUID ownerUserId) {
         List<BarbershopResponse> rows = jdbcTemplate.query("""
-                        SELECT id, name, city, state, phone, slug, status
+                        SELECT id, name, city, state, phone, slug, status,
+                               description, address_line, neighborhood, instagram_handle, accent_color
                         FROM barbershops
                         WHERE owner_user_id = :ownerUserId
                         """,
@@ -75,11 +82,21 @@ public class BarbershopRepository {
             String city,
             String state,
             String phone,
-            String slug
+            String slug,
+            String description,
+            String addressLine,
+            String neighborhood,
+            String instagramHandle,
+            String accentColor
     ) {
         jdbcTemplate.update("""
-                        INSERT INTO barbershops (id, owner_user_id, name, city, state, phone, slug, status)
-                        VALUES (:id, :ownerUserId, :name, :city, :state, :phone, :slug, 'active')
+                        INSERT INTO barbershops (
+                            id, owner_user_id, name, city, state, phone, slug, status,
+                            description, address_line, neighborhood, instagram_handle, accent_color
+                        ) VALUES (
+                            :id, :ownerUserId, :name, :city, :state, :phone, :slug, 'active',
+                            :description, :addressLine, :neighborhood, :instagramHandle, :accentColor
+                        )
                         """,
                 new MapSqlParameterSource()
                         .addValue("id", id)
@@ -88,7 +105,12 @@ public class BarbershopRepository {
                         .addValue("city", city)
                         .addValue("state", state)
                         .addValue("phone", phone)
-                        .addValue("slug", slug));
+                        .addValue("slug", slug)
+                        .addValue("description", description, Types.VARCHAR)
+                        .addValue("addressLine", addressLine, Types.VARCHAR)
+                        .addValue("neighborhood", neighborhood, Types.VARCHAR)
+                        .addValue("instagramHandle", instagramHandle, Types.VARCHAR)
+                        .addValue("accentColor", accentColor));
     }
 
     public void linkBillingRecordsToBarbershop(UUID ownerUserId, UUID barbershopId) {
@@ -118,7 +140,12 @@ public class BarbershopRepository {
             String city,
             String state,
             String phone,
-            String slug
+            String slug,
+            String description,
+            String addressLine,
+            String neighborhood,
+            String instagramHandle,
+            String accentColor
     ) {
         return jdbcTemplate.update("""
                         UPDATE barbershops
@@ -126,7 +153,12 @@ public class BarbershopRepository {
                             city = :city,
                             state = :state,
                             phone = :phone,
-                            slug = :slug
+                            slug = :slug,
+                            description = :description,
+                            address_line = :addressLine,
+                            neighborhood = :neighborhood,
+                            instagram_handle = :instagramHandle,
+                            accent_color = :accentColor
                         WHERE id = :id
                           AND owner_user_id = :ownerUserId
                         """,
@@ -137,6 +169,11 @@ public class BarbershopRepository {
                         .addValue("city", city)
                         .addValue("state", state)
                         .addValue("phone", phone)
-                        .addValue("slug", slug));
+                        .addValue("slug", slug)
+                        .addValue("description", description, Types.VARCHAR)
+                        .addValue("addressLine", addressLine, Types.VARCHAR)
+                        .addValue("neighborhood", neighborhood, Types.VARCHAR)
+                        .addValue("instagramHandle", instagramHandle, Types.VARCHAR)
+                        .addValue("accentColor", accentColor));
     }
 }

@@ -68,7 +68,7 @@ class OwnerBillingAndOnboardingIntegrationTest {
         String schema = jdbcTemplate.queryForObject("SELECT current_schema()", String.class);
         assertThat(schema).isEqualTo("backend_test");
         jdbcTemplate.execute(
-                "TRUNCATE TABLE account_action_tokens, platform_audit_logs, platform_settings, billing_webhook_events, invoices, subscriptions, barbershops, monthly_platform_snapshots, users"
+                "TRUNCATE TABLE barber_business_hours, barber_services, barbershop_barbers, barbershop_business_hours, barbershop_services, account_action_tokens, platform_audit_logs, platform_settings, billing_webhook_events, invoices, subscriptions, barbershops, monthly_platform_snapshots, users"
         );
         asaasClient.reset();
         testClock.setInstant(Instant.parse("2026-11-10T15:00:00Z"));

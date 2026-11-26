@@ -1,12 +1,27 @@
 import type { ReactNode } from 'react';
-import { Icon } from '../../shared/components/Icon';
+import { Icon, type IconName } from '../../shared/components/Icon';
 import type { SessionUser } from '../auth/session';
 import styles from './OwnerShell.module.css';
+
+export type OwnerSection = 'dashboard' | 'services' | 'barbers' | 'hours';
+
+const SECTION_ITEMS: readonly {
+  section: OwnerSection;
+  label: string;
+  icon: IconName;
+}[] = [
+  { section: 'dashboard', label: 'Visão e vitrine', icon: 'barbershops' },
+  { section: 'services', label: 'Serviços', icon: 'scissors' },
+  { section: 'barbers', label: 'Barbeiros', icon: 'team' },
+  { section: 'hours', label: 'Expediente', icon: 'clock' },
+];
 
 type OwnerShellProps = {
   user: SessionUser;
   contextLabel: string;
   step?: 2 | 3;
+  activeSection?: OwnerSection;
+  onNavigateSection?: (section: OwnerSection) => void;
   onLogout: () => void;
   logoutError?: string | null;
   children: ReactNode;
@@ -16,10 +31,14 @@ export function OwnerShell({
   user,
   contextLabel,
   step,
+  activeSection,
+  onNavigateSection,
   onLogout,
   logoutError,
   children,
 }: OwnerShellProps) {
+  const showNavigation = Boolean(!step && activeSection && onNavigateSection);
+
   return (
     <div className={styles.shell}>
       <header className={styles.topbar}>
@@ -70,6 +89,34 @@ export function OwnerShell({
             </button>
           </div>
         </div>
+
+        {showNavigation && onNavigateSection ? (
+          <nav
+            aria-label="Seções do painel da barbearia"
+            className={styles.sectionNavWrap}
+          >
+            <ul className={styles.sectionNavList}>
+              {SECTION_ITEMS.map((item) => {
+                const isSelected = activeSection === item.section;
+                return (
+                  <li key={item.section}>
+                    <button
+                      aria-current={isSelected ? 'page' : undefined}
+                      className={`${styles.sectionNavButton} ${
+                        isSelected ? styles.sectionNavButtonActive : ''
+                      }`}
+                      onClick={() => onNavigateSection(item.section)}
+                      type="button"
+                    >
+                      <Icon name={item.icon} size={17} strokeWidth={1.6} />
+                      <span>{item.label}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        ) : null}
       </header>
 
       <main className={styles.main}>

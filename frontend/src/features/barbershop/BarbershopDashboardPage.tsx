@@ -1,6 +1,12 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+} from 'react';
 import { HttpError } from '../../shared/api/http';
-import { Feedback, LoadingBlock } from '../../shared/components/Feedback';
 import { Icon } from '../../shared/components/Icon';
 import {
   BRAZILIAN_STATES,
@@ -14,10 +20,14 @@ import {
   formatCurrency,
   formatDate,
 } from '../platform/overview/components/overviewFormat';
+import {
+  ACCENT_PALETTE,
+  resolveAccentColor,
+  type AccentColorKey,
+} from './accentPalette';
 import { BarbershopPreviewCard } from './BarbershopPreviewCard';
 import {
   cancelOwnerSubscription,
-  getBarbershop,
   isAccessBlocked,
   isCancelledWithRemainingAccess,
   startBillingCheckout,
@@ -26,15 +36,21 @@ import {
   type BillingMethod,
   type BillingStatusResponse,
 } from './barbershopApi';
+import { cleanInstagramHandle } from './catalogHelpers';
 import styles from './BarbershopDashboardPage.module.css';
 
 type BarbershopDashboardPageProps = {
   session: Session;
+  profile: BarbershopProfile;
+  onProfileUpdated: (updated: BarbershopProfile) => void;
+  onReloadProfile: () => void;
   billingStatus: BillingStatusResponse;
   refreshingBilling: boolean;
   onRefreshBilling: () => Promise<BillingStatusResponse | null>;
   onSessionExpired: () => void;
 };
+
+const DESCRIPTION_MAX_LENGTH = 500;
 
 function formatDaysLabel(days: number): string {
   return days === 1 ? '1 dia' : `${days} dias`;
@@ -82,21 +98,28 @@ function remainingGraceCopy(overdueDays: number, graceDaysRemaining: number) {
 
 export function BarbershopDashboardPage({
   session,
+  profile,
+  onProfileUpdated,
+  onReloadProfile,
   billingStatus,
   refreshingBilling,
   onRefreshBilling,
   onSessionExpired,
 }: BarbershopDashboardPageProps) {
-  const [profile, setProfile] = useState<BarbershopProfile | null>(null);
-  const [loadingProfile, setLoadingProfile] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [profileRevision, setProfileRevision] = useState(0);
-
-  const [name, setName] = useState('');
-  const [city, setCity] = useState('');
-  const [stateCode, setStateCode] = useState('SP');
-  const [phone, setPhone] = useState('');
-  const [slug, setSlug] = useState('');
+  const [name, setName] = useState(profile.name);
+  const [city, setCity] = useState(profile.city);
+  const [stateCode, setStateCode] = useState(profile.state);
+  const [phone, setPhone] = useState(() => formatBrazilPhone(profile.phone));
+  const [slug, setSlug] = useState(profile.slug);
+  const [description, setDescription] = useState(profile.description ?? '');
+  const [addressLine, setAddressLine] = useState(profile.addressLine ?? '');
+  const [neighborhood, setNeighborhood] = useState(profile.neighborhood ?? '');
+  const [instagramHandle, setInstagramHandle] = useState(() =>
+    cleanInstagramHandle(profile.instagramHandle),
+  );
+  const [accentColor, setAccentColor] = useState<AccentColorKey>(
+    () => resolveAccentColor(profile.accentColor).key,
+  );
 
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -113,43 +136,24 @@ export function BarbershopDashboardPage({
 
   const formErrorId = useId();
   const slugHintId = useId();
+  const descriptionHintId = useId();
+  const instagramHintId = useId();
 
   useEffect(() => {
-    const controller = new AbortController();
-    setLoadingProfile(true);
-    setLoadError(null);
-
-    getBarbershop(controller.signal)
-      .then((data) => {
-        if (controller.signal.aborted) return;
-        setProfile(data);
-        setName(data.name);
-        setCity(data.city);
-        setStateCode(data.state);
-        setPhone(formatBrazilPhone(data.phone));
-        setSlug(data.slug);
-      })
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) return;
-        if (error instanceof HttpError && error.status === 401) {
-          onSessionExpired();
-          return;
-        }
-        setLoadError(
-          error instanceof Error
-            ? error.message
-            : 'Não foi possível carregar os dados da barbearia.',
-        );
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoadingProfile(false);
-      });
-
-    return () => controller.abort();
-  }, [profileRevision, onSessionExpired]);
+    setName(profile.name);
+    setCity(profile.city);
+    setStateCode(profile.state);
+    setPhone(formatBrazilPhone(profile.phone));
+    setSlug(profile.slug);
+    setDescription(profile.description ?? '');
+    setAddressLine(profile.addressLine ?? '');
+    setNeighborhood(profile.neighborhood ?? '');
+    setInstagramHandle(cleanInstagramHandle(profile.instagramHandle));
+    setAccentColor(resolveAccentColor(profile.accentColor).key);
+  }, [profile]);
 
   const blocked = isAccessBlocked(billingStatus);
-  const isSuspended = profile?.status === 'suspended';
+  const isSuspended = profile.status === 'suspended';
   const editBlocked = blocked || isSuspended;
   const inGracePeriod = billingStatus.accessState === 'grace_period';
   const cancelledActive = isCancelledWithRemainingAccess(billingStatus);
@@ -163,12 +167,32 @@ export function BarbershopDashboardPage({
     null;
 
   const isDirty =
-    profile !== null &&
-    (name.trim() !== profile.name ||
-      city.trim() !== profile.city ||
-      stateCode !== profile.state ||
-      digitsOnly(phone) !== digitsOnly(profile.phone) ||
-      slug.trim() !== profile.slug);
+    name.trim() !== profile.name ||
+    city.trim() !== profile.city ||
+    stateCode !== profile.state ||
+    digitsOnly(phone) !== digitsOnly(profile.phone) ||
+    slug.trim() !== profile.slug ||
+    description.trim() !== (profile.description ?? '') ||
+    addressLine.trim() !== (profile.addressLine ?? '') ||
+    neighborhood.trim() !== (profile.neighborhood ?? '') ||
+    cleanInstagramHandle(instagramHandle) !==
+      cleanInstagramHandle(profile.instagramHandle) ||
+    accentColor !== resolveAccentColor(profile.accentColor).key;
+
+  function resetFormFields() {
+    setName(profile.name);
+    setCity(profile.city);
+    setStateCode(profile.state);
+    setPhone(formatBrazilPhone(profile.phone));
+    setSlug(profile.slug);
+    setDescription(profile.description ?? '');
+    setAddressLine(profile.addressLine ?? '');
+    setNeighborhood(profile.neighborhood ?? '');
+    setInstagramHandle(cleanInstagramHandle(profile.instagramHandle));
+    setAccentColor(resolveAccentColor(profile.accentColor).key);
+    setSaveError(null);
+    setSaveSuccess(null);
+  }
 
   async function handleSaveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -178,6 +202,10 @@ export function BarbershopDashboardPage({
     const cleanCity = city.trim();
     const cleanSlug = slug.trim().replace(/-+$/g, '');
     const phoneDigits = digitsOnly(phone);
+    const cleanDescription = description.trim();
+    const cleanAddressLine = addressLine.trim();
+    const cleanNeighborhood = neighborhood.trim();
+    const cleanInstagram = cleanInstagramHandle(instagramHandle);
 
     setSaveSuccess(null);
     if (cleanName.length < 2) {
@@ -197,6 +225,26 @@ export function BarbershopDashboardPage({
       setSaveError(slugError);
       return;
     }
+    if (cleanDescription.length > DESCRIPTION_MAX_LENGTH) {
+      setSaveError(
+        `A descrição deve ter no máximo ${DESCRIPTION_MAX_LENGTH} caracteres.`,
+      );
+      return;
+    }
+    if (cleanAddressLine.length > 200) {
+      setSaveError('O endereço deve ter no máximo 200 caracteres.');
+      return;
+    }
+    if (cleanNeighborhood.length > 100) {
+      setSaveError('O bairro deve ter no máximo 100 caracteres.');
+      return;
+    }
+    if (cleanInstagram && !/^[a-zA-Z0-9._]{1,30}$/.test(cleanInstagram)) {
+      setSaveError(
+        'Informe um usuário do Instagram válido (até 30 caracteres: letras, números, ponto e sublinhado).',
+      );
+      return;
+    }
 
     setSaving(true);
     setSaveError(null);
@@ -208,14 +256,14 @@ export function BarbershopDashboardPage({
         state: stateCode,
         phone: formatBrazilPhone(phoneDigits),
         slug: cleanSlug,
+        description: cleanDescription || null,
+        addressLine: cleanAddressLine || null,
+        neighborhood: cleanNeighborhood || null,
+        instagramHandle: cleanInstagram || null,
+        accentColor,
       });
-      setProfile(updated);
-      setName(updated.name);
-      setCity(updated.city);
-      setStateCode(updated.state);
-      setPhone(formatBrazilPhone(updated.phone));
-      setSlug(updated.slug);
-      setSaveSuccess('Dados da barbearia atualizados.');
+      onProfileUpdated(updated);
+      setSaveSuccess('Dados da barbearia e página pública atualizados.');
     } catch (cause) {
       if (cause instanceof HttpError && cause.status === 401) {
         onSessionExpired();
@@ -226,6 +274,7 @@ export function BarbershopDashboardPage({
           ? cause.message
           : 'Não foi possível salvar os dados da barbearia.',
       );
+      onReloadProfile();
       await onRefreshBilling();
     } finally {
       setSaving(false);
@@ -287,24 +336,6 @@ export function BarbershopDashboardPage({
     }
   }
 
-  if (loadingProfile) {
-    return (
-      <div className={styles.loadingWrap}>
-        <LoadingBlock label="Carregando dados da barbearia" />
-      </div>
-    );
-  }
-
-  if (loadError || !profile) {
-    return (
-      <Feedback
-        title="Não foi possível carregar a barbearia"
-        description={loadError ?? 'Os dados da barbearia não estão disponíveis.'}
-        onRetry={() => setProfileRevision((value) => value + 1)}
-      />
-    );
-  }
-
   const graceTotalDays = Math.max(0, billingStatus.gracePeriodDays ?? 5);
   const safeGraceTotal = Math.max(1, graceTotalDays);
   const filledGraceSteps = Math.min(
@@ -329,7 +360,7 @@ export function BarbershopDashboardPage({
         <div>
           <h1>{profile.name}</h1>
           <p className={styles.subtitle}>
-            Painel da barbearia · endereço público{' '}
+            Visão e vitrine · endereço público{' '}
             <span className={styles.monoInline}>/b/{profile.slug}</span>
           </p>
         </div>
@@ -401,7 +432,10 @@ export function BarbershopDashboardPage({
             <button
               className={styles.secondaryButton}
               disabled={refreshingBilling}
-              onClick={() => void onRefreshBilling()}
+              onClick={() => {
+                onReloadProfile();
+                void onRefreshBilling();
+              }}
               type="button"
             >
               <Icon name="refresh" size={16} strokeWidth={1.5} />
@@ -696,13 +730,14 @@ export function BarbershopDashboardPage({
       <div className={styles.workspaceGrid}>
         <section className={styles.profileCard} aria-labelledby="profile-heading">
           <div className={styles.sectionHeader}>
-            <h2 id="profile-heading">Dados da barbearia</h2>
+            <h2 id="profile-heading">Dados e página pública</h2>
             <p>
               {isSuspended
                 ? 'Alterações cadastrais bloqueadas enquanto a barbearia estiver suspensa'
                 : blocked
                   ? 'Edição suspensa enquanto a assinatura estiver bloqueada'
-                  : 'Mantenha as informações do estabelecimento atualizadas'}
+                  : 'Atualize os dados da barbearia e personalize como sua vitrine aparece em /b/' +
+                    profile.slug}
             </p>
           </div>
 
@@ -712,96 +747,265 @@ export function BarbershopDashboardPage({
             onSubmit={handleSaveProfile}
             aria-describedby={saveError ? formErrorId : undefined}
           >
-            <div className={styles.field}>
-              <label htmlFor="edit-name">Nome da barbearia</label>
-              <input
-                id="edit-name"
-                name="name"
-                type="text"
-                required
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                disabled={saving || editBlocked}
-              />
-            </div>
+            <fieldset className={styles.fieldGroup}>
+              <legend className={styles.groupLegend}>
+                Identidade e contato
+              </legend>
 
-            <div className={styles.rowTwo}>
               <div className={styles.field}>
-                <label htmlFor="edit-city">Cidade</label>
+                <label htmlFor="edit-name">Nome da barbearia</label>
                 <input
-                  id="edit-city"
-                  name="city"
+                  id="edit-name"
+                  name="name"
                   type="text"
+                  maxLength={160}
                   required
-                  value={city}
-                  onChange={(event) => setCity(event.target.value)}
+                  value={name}
+                  onChange={(event) => {
+                    setName(event.target.value);
+                    setSaveSuccess(null);
+                  }}
+                  disabled={saving || editBlocked}
+                />
+              </div>
+
+              <div className={styles.rowTwo}>
+                <div className={styles.field}>
+                  <label htmlFor="edit-city">Cidade</label>
+                  <input
+                    id="edit-city"
+                    name="city"
+                    type="text"
+                    maxLength={100}
+                    required
+                    value={city}
+                    onChange={(event) => {
+                      setCity(event.target.value);
+                      setSaveSuccess(null);
+                    }}
+                    disabled={saving || editBlocked}
+                  />
+                </div>
+
+                <div className={styles.field}>
+                  <label htmlFor="edit-state">UF</label>
+                  <select
+                    id="edit-state"
+                    name="state"
+                    value={stateCode}
+                    onChange={(event) => {
+                      setStateCode(event.target.value);
+                      setSaveSuccess(null);
+                    }}
+                    disabled={saving || editBlocked}
+                  >
+                    {BRAZILIAN_STATES.map((item) => (
+                      <option key={item.code} value={item.code}>
+                        {item.code} — {item.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className={styles.field}>
+                <label htmlFor="edit-phone">Telefone ou WhatsApp</label>
+                <input
+                  id="edit-phone"
+                  name="phone"
+                  type="tel"
+                  inputMode="tel"
+                  required
+                  value={phone}
+                  onChange={(event) => {
+                    setPhone(formatBrazilPhone(event.target.value));
+                    setSaveSuccess(null);
+                  }}
                   disabled={saving || editBlocked}
                 />
               </div>
 
               <div className={styles.field}>
-                <label htmlFor="edit-state">UF</label>
-                <select
-                  id="edit-state"
-                  name="state"
-                  value={stateCode}
-                  onChange={(event) => setStateCode(event.target.value)}
-                  disabled={saving || editBlocked}
+                <label htmlFor="edit-slug">Endereço curto</label>
+                <div
+                  className={`${styles.slugInputWrap} ${
+                    editBlocked ? styles.slugInputDisabled : ''
+                  }`}
                 >
-                  {BRAZILIAN_STATES.map((item) => (
-                    <option key={item.code} value={item.code}>
-                      {item.code} — {item.name}
-                    </option>
-                  ))}
-                </select>
+                  <span className={styles.slugPrefix} aria-hidden="true">
+                    /b/
+                  </span>
+                  <input
+                    id="edit-slug"
+                    name="slug"
+                    type="text"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    required
+                    aria-describedby={slugHintId}
+                    value={slug}
+                    onChange={(event) => {
+                      setSlug(normalizeSlugInput(event.target.value));
+                      setSaveSuccess(null);
+                    }}
+                    disabled={saving || editBlocked}
+                  />
+                </div>
+                <p className={styles.fieldHint} id={slugHintId}>
+                  Apenas letras minúsculas, números e hífens
+                </p>
               </div>
-            </div>
+            </fieldset>
 
-            <div className={styles.field}>
-              <label htmlFor="edit-phone">Telefone ou WhatsApp</label>
-              <input
-                id="edit-phone"
-                name="phone"
-                type="tel"
-                inputMode="tel"
-                required
-                value={phone}
-                onChange={(event) =>
-                  setPhone(formatBrazilPhone(event.target.value))
-                }
-                disabled={saving || editBlocked}
-              />
-            </div>
+            <hr className={styles.groupDivider} />
 
-            <div className={styles.field}>
-              <label htmlFor="edit-slug">Endereço curto</label>
-              <div
-                className={`${styles.slugInputWrap} ${
-                  editBlocked ? styles.slugInputDisabled : ''
-                }`}
-              >
-                <span className={styles.slugPrefix} aria-hidden="true">
-                  /b/
-                </span>
-                <input
-                  id="edit-slug"
-                  name="slug"
-                  type="text"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  required
-                  aria-describedby={slugHintId}
-                  value={slug}
-                  onChange={(event) =>
-                    setSlug(normalizeSlugInput(event.target.value))
-                  }
+            <fieldset className={styles.fieldGroup}>
+              <legend className={styles.groupLegend}>
+                Página pública e localização
+              </legend>
+
+              <div className={styles.field}>
+                <div className={styles.fieldLabelRow}>
+                  <label htmlFor="edit-description">Descrição curta</label>
+                  <span className={styles.charCounter}>
+                    {description.length}/{DESCRIPTION_MAX_LENGTH}
+                  </span>
+                </div>
+                <textarea
+                  id="edit-description"
+                  name="description"
+                  rows={3}
+                  maxLength={DESCRIPTION_MAX_LENGTH}
+                  aria-describedby={descriptionHintId}
+                  placeholder="Ex.: Barbearia clássica no centro com atendimento com hora marcada, corte, barba e acabamento."
+                  value={description}
+                  onChange={(event) => {
+                    setDescription(event.target.value);
+                    setSaveSuccess(null);
+                  }}
                   disabled={saving || editBlocked}
                 />
+                <p className={styles.fieldHint} id={descriptionHintId}>
+                  Opcional. Aparece no topo da sua página pública.
+                </p>
               </div>
-              <p className={styles.fieldHint} id={slugHintId}>
-                Apenas letras minúsculas, números e hífens
-              </p>
-            </div>
+
+              <div className={styles.rowAddress}>
+                <div className={styles.field}>
+                  <label htmlFor="edit-address-line">
+                    Endereço (rua e número)
+                  </label>
+                  <input
+                    id="edit-address-line"
+                    name="addressLine"
+                    type="text"
+                    maxLength={200}
+                    placeholder="Rua das Flores, 128"
+                    value={addressLine}
+                    onChange={(event) => {
+                      setAddressLine(event.target.value);
+                      setSaveSuccess(null);
+                    }}
+                    disabled={saving || editBlocked}
+                  />
+                </div>
+
+                <div className={styles.field}>
+                  <label htmlFor="edit-neighborhood">Bairro</label>
+                  <input
+                    id="edit-neighborhood"
+                    name="neighborhood"
+                    type="text"
+                    maxLength={100}
+                    placeholder="Centro"
+                    value={neighborhood}
+                    onChange={(event) => {
+                      setNeighborhood(event.target.value);
+                      setSaveSuccess(null);
+                    }}
+                    disabled={saving || editBlocked}
+                  />
+                </div>
+              </div>
+
+              <div className={styles.field}>
+                <label htmlFor="edit-instagram">Instagram (opcional)</label>
+                <div
+                  className={`${styles.slugInputWrap} ${
+                    editBlocked ? styles.slugInputDisabled : ''
+                  }`}
+                >
+                  <span className={styles.slugPrefix} aria-hidden="true">
+                    @
+                  </span>
+                  <input
+                    id="edit-instagram"
+                    name="instagramHandle"
+                    type="text"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    maxLength={120}
+                    aria-describedby={instagramHintId}
+                    placeholder="suabarbearia"
+                    value={instagramHandle}
+                    onChange={(event) => {
+                      setInstagramHandle(
+                        cleanInstagramHandle(event.target.value),
+                      );
+                      setSaveSuccess(null);
+                    }}
+                    disabled={saving || editBlocked}
+                  />
+                </div>
+                <p className={styles.fieldHint} id={instagramHintId}>
+                  Informe apenas o usuário sem o endereço completo.
+                </p>
+              </div>
+
+              <div className={styles.field}>
+                <span className={styles.groupFieldLabel} id="accent-color-label">
+                  Cor de destaque da página pública
+                </span>
+                <div
+                  aria-labelledby="accent-color-label"
+                  className={styles.paletteGrid}
+                  role="radiogroup"
+                >
+                  {ACCENT_PALETTE.map((option) => {
+                    const selected = accentColor === option.key;
+                    const swatchStyle = {
+                      '--swatch-color': option.hex,
+                    } as CSSProperties;
+
+                    return (
+                      <button
+                        key={option.key}
+                        aria-checked={selected}
+                        className={`${styles.paletteOption} ${
+                          selected ? styles.paletteOptionSelected : ''
+                        }`}
+                        disabled={saving || editBlocked}
+                        onClick={() => {
+                          setAccentColor(option.key);
+                          setSaveSuccess(null);
+                        }}
+                        role="radio"
+                        style={swatchStyle}
+                        type="button"
+                      >
+                        <span
+                          className={styles.paletteSwatch}
+                          aria-hidden="true"
+                        />
+                        <span className={styles.paletteLabel}>
+                          {option.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </fieldset>
 
             {saveError ? (
               <p className={styles.error} id={formErrorId} role="alert">
@@ -828,15 +1032,7 @@ export function BarbershopDashboardPage({
                 <button
                   className={styles.secondaryButton}
                   disabled={saving}
-                  onClick={() => {
-                    setName(profile.name);
-                    setCity(profile.city);
-                    setStateCode(profile.state);
-                    setPhone(formatBrazilPhone(profile.phone));
-                    setSlug(profile.slug);
-                    setSaveError(null);
-                    setSaveSuccess(null);
-                  }}
+                  onClick={resetFormFields}
                   type="button"
                 >
                   Descartar
@@ -853,7 +1049,14 @@ export function BarbershopDashboardPage({
             state={stateCode}
             phone={phone}
             slug={slug}
-            caption="Cartão do endereço público"
+            description={description}
+            addressLine={addressLine}
+            neighborhood={neighborhood}
+            instagramHandle={instagramHandle}
+            accentColor={accentColor}
+            savedSlug={profile.slug}
+            showPublicActions
+            caption="Prévia da página pública"
           />
         </div>
       </div>

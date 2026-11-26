@@ -29,7 +29,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--color-accent);
+  background: var(--preview-accent, var(--color-accent));
 }
 
 .card {
@@ -38,7 +38,7 @@
   border-radius: 16px;
   padding: 20px;
   display: grid;
-  gap: 20px;
+  gap: 18px;
 }
 
 .addressBar {
@@ -49,7 +49,7 @@
   padding: 8px 12px;
   background: var(--color-surface-raised);
   border: 1px solid var(--color-border);
-  border-top: 2px solid var(--color-accent);
+  border-top: 2px solid var(--preview-accent, var(--color-accent));
   border-radius: var(--radius-control);
   color: var(--color-text-secondary);
   overflow: hidden;
@@ -57,7 +57,7 @@
 
 .addressBar svg {
   flex: none;
-  color: var(--color-accent);
+  color: var(--preview-accent, var(--color-accent));
 }
 
 .addressUrl {
@@ -78,23 +78,45 @@
   font-weight: 500;
 }
 
+.identityRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.monogram {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--preview-accent, var(--color-accent));
+  color: var(--preview-accent, var(--color-accent));
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
 .identity {
   display: grid;
-  gap: 4px;
+  gap: 3px;
+  min-width: 0;
 }
 
 .identity h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 19px;
   line-height: 1.25;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--color-text);
   overflow-wrap: anywhere;
 }
 
 .identity p {
   margin: 0;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.4;
   color: var(--color-text-secondary);
 }
@@ -103,12 +125,27 @@
   color: var(--color-text-muted) !important;
 }
 
+.description {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.descriptionPlaceholder {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+}
+
 .metaList {
   margin: 0;
-  padding-top: 16px;
+  padding-top: 14px;
   border-top: 1px solid var(--color-border);
   display: grid;
-  gap: 12px;
+  gap: 10px;
 }
 
 .metaList div {
@@ -131,4 +168,83 @@
   font-variant-numeric: tabular-nums;
   color: var(--color-text);
   text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.accentMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.accentDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--preview-accent, var(--color-accent));
+  flex: none;
+}
+
+.publicActions {
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+  display: grid;
+  gap: 8px;
+}
+
+.publicLinkButton {
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 14px;
+  border-radius: var(--radius-control);
+  background: var(--preview-accent, var(--color-accent));
+  color: var(--preview-on-accent, var(--color-on-accent));
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color var(--transition-fast);
+}
+
+.publicLinkButton:hover {
+  background: var(--preview-accent-hover, var(--color-accent-hover));
+}
+
+.copyButton {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 14px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.copyButton:hover {
+  background: var(--color-surface-selected);
+  border-color: var(--preview-accent, var(--color-accent));
+}
+
+.unsavedSlugNote {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+}
+
+.copyError {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-danger);
 }

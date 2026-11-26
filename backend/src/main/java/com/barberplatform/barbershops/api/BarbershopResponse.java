@@ -7,6 +7,11 @@ public record BarbershopResponse(
         String state,
         String phone,
         String slug,
-        String status
+        String status,
+        String description,
+        String addressLine,
+        String neighborhood,
+        String instagramHandle,
+        String accentColor
 ) {
 }

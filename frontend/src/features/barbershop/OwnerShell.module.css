@@ -105,6 +105,55 @@
   color: var(--color-text);
 }
 
+.sectionNavWrap {
+  border-top: 1px solid var(--color-border);
+}
+
+.sectionNavList {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 24px;
+  list-style: none;
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.sectionNavButton {
+  position: relative;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.sectionNavButton:hover {
+  color: var(--color-text);
+  background: rgb(255 255 255 / 3%);
+}
+
+.sectionNavButtonActive {
+  color: var(--color-text);
+  border-bottom-color: var(--color-accent);
+  font-weight: 600;
+}
+
+.sectionNavButtonActive svg {
+  color: var(--color-accent);
+}
+
 .main {
   width: 100%;
   max-width: 1120px;
@@ -180,6 +229,27 @@
 
   .logoutButton {
     min-height: 44px;
+  }
+
+  .sectionNavList {
+    padding: 10px 16px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .sectionNavButton {
+    width: 100%;
+    justify-content: flex-start;
+    padding: 8px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+  }
+
+  .sectionNavButtonActive {
+    background: var(--color-surface-selected);
+    border-color: var(--color-accent);
   }
 
   .main {

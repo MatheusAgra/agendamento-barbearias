@@ -14,13 +14,25 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 @Service
 public class BarbershopService {
 
+    public static final String DEFAULT_ACCENT_COLOR = "cobalt";
+
     private static final Pattern SLUG_PATTERN = Pattern.compile("^[a-z0-9]+(?:-[a-z0-9]+)*$");
     private static final Pattern PHONE_ALLOWED_CHARACTERS = Pattern.compile("^[0-9()+\\-\\s]+$");
+    private static final Pattern INSTAGRAM_URL_PATTERN = Pattern.compile(
+            "^(?:https?://)?(?:www\\.)?instagram\\.com/([^/?#]+)/?(?:[?#].*)?$",
+            Pattern.CASE_INSENSITIVE
+    );
+    private static final Pattern INSTAGRAM_HANDLE_PATTERN = Pattern.compile("^[a-zA-Z0-9._]{1,30}$");
+
+    private static final Set<String> ALLOWED_ACCENT_COLORS = Set.of(
+            "cobalt", "emerald", "amber", "copper", "crimson", "violet"
+    );
 
     private static final Set<String> RESERVED_SLUGS = Set.of(
             "platform", "login", "register", "onboarding", "barbershop", "barbershops",
@@ -68,7 +80,7 @@ public class BarbershopService {
             );
         }
 
-        ValidatedBarbershopData data = validate(request);
+        ValidatedBarbershopData data = validate(request, DEFAULT_ACCENT_COLOR);
         if (barbershopRepository.existsBySlugIgnoreCaseExcludingId(data.slug(), null)) {
             throw duplicateSlugException();
         }
@@ -82,7 +94,12 @@ public class BarbershopService {
                     data.city(),
                     data.state(),
                     data.phone(),
-                    data.slug()
+                    data.slug(),
+                    data.description(),
+                    data.addressLine(),
+                    data.neighborhood(),
+                    data.instagramHandle(),
+                    data.accentColor()
             );
         } catch (DuplicateKeyException exception) {
             throw mapDuplicateKey(exception);
@@ -97,7 +114,12 @@ public class BarbershopService {
                 data.state(),
                 data.phone(),
                 data.slug(),
-                "active"
+                "active",
+                data.description(),
+                data.addressLine(),
+                data.neighborhood(),
+                data.instagramHandle(),
+                data.accentColor()
         );
     }
 
@@ -137,7 +159,10 @@ public class BarbershopService {
             );
         }
 
-        ValidatedBarbershopData data = validate(request);
+        String fallbackAccent = existing.accentColor() != null && !existing.accentColor().isBlank()
+                ? existing.accentColor()
+                : DEFAULT_ACCENT_COLOR;
+        ValidatedBarbershopData data = validate(request, fallbackAccent);
         UUID barbershopId = UUID.fromString(existing.id());
         if (barbershopRepository.existsBySlugIgnoreCaseExcludingId(data.slug(), barbershopId)) {
             throw duplicateSlugException();
@@ -151,7 +176,12 @@ public class BarbershopService {
                     data.city(),
                     data.state(),
                     data.phone(),
-                    data.slug()
+                    data.slug(),
+                    data.description(),
+                    data.addressLine(),
+                    data.neighborhood(),
+                    data.instagramHandle(),
+                    data.accentColor()
             );
         } catch (DuplicateKeyException exception) {
             throw mapDuplicateKey(exception);
@@ -164,44 +194,16 @@ public class BarbershopService {
                 data.state(),
                 data.phone(),
                 data.slug(),
-                existing.status()
+                existing.status(),
+                data.description(),
+                data.addressLine(),
+                data.neighborhood(),
+                data.instagramHandle(),
+                data.accentColor()
         );
     }
 
-    private static ValidatedBarbershopData validate(BarbershopUpsertRequest request) {
-        String name = normalizeText(request.name(), 2, 160, "INVALID_NAME",
-                "O nome da barbearia deve ter entre 2 e 160 caracteres.");
-        String city = normalizeText(request.city(), 2, 100, "INVALID_CITY",
-                "A cidade deve ter entre 2 e 100 caracteres.");
-        String state = normalizeState(request.state());
-        String phone = normalizePhone(request.phone());
-        String slug = validateSlug(request.slug());
-        return new ValidatedBarbershopData(name, city, state, phone, slug);
-    }
-
-    private static String normalizeText(String raw, int min, int max, String code, String message) {
-        if (raw == null || raw.isBlank()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, code, message);
-        }
-        String trimmed = raw.trim();
-        if (trimmed.length() < min || trimmed.length() > max) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, code, message);
-        }
-        return trimmed;
-    }
-
-    private static String normalizeState(String rawState) {
-        if (rawState == null || rawState.isBlank()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_STATE", "Informe uma UF brasileira válida.");
-        }
-        String normalized = rawState.trim().toUpperCase(Locale.ROOT);
-        if (!BRAZILIAN_STATES.contains(normalized)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_STATE", "Informe uma UF brasileira válida.");
-        }
-        return normalized;
-    }
-
-    private static String normalizePhone(String rawPhone) {
+    public static String normalizePhone(String rawPhone) {
         if (rawPhone == null || rawPhone.isBlank() || !PHONE_ALLOWED_CHARACTERS.matcher(rawPhone).matches()) {
             throw new ApiException(
                     HttpStatus.BAD_REQUEST,
@@ -219,6 +221,107 @@ public class BarbershopService {
             );
         }
         return trimmed;
+    }
+
+    private static ValidatedBarbershopData validate(BarbershopUpsertRequest request, String fallbackAccentColor) {
+        String name = normalizeText(request.name(), 2, 160, "INVALID_NAME",
+                "O nome da barbearia deve ter entre 2 e 160 caracteres.");
+        String city = normalizeText(request.city(), 2, 100, "INVALID_CITY",
+                "A cidade deve ter entre 2 e 100 caracteres.");
+        String state = normalizeState(request.state());
+        String phone = normalizePhone(request.phone());
+        String slug = validateSlug(request.slug());
+        String description = normalizeOptionalText(request.description(), 500, "INVALID_DESCRIPTION",
+                "A descrição da barbearia deve ter no máximo 500 caracteres.");
+        String addressLine = normalizeOptionalText(request.addressLine(), 200, "INVALID_ADDRESS_LINE",
+                "O endereço deve ter no máximo 200 caracteres.");
+        String neighborhood = normalizeOptionalText(request.neighborhood(), 100, "INVALID_NEIGHBORHOOD",
+                "O bairro deve ter no máximo 100 caracteres.");
+        String instagramHandle = normalizeInstagramHandle(request.instagramHandle());
+        String accentColor = normalizeAccentColor(request.accentColor(), fallbackAccentColor);
+        return new ValidatedBarbershopData(
+                name,
+                city,
+                state,
+                phone,
+                slug,
+                description,
+                addressLine,
+                neighborhood,
+                instagramHandle,
+                accentColor
+        );
+    }
+
+    private static String normalizeText(String raw, int min, int max, String code, String message) {
+        if (raw == null || raw.isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, code, message);
+        }
+        String trimmed = raw.trim();
+        if (trimmed.length() < min || trimmed.length() > max) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, code, message);
+        }
+        return trimmed;
+    }
+
+    private static String normalizeOptionalText(String raw, int max, String code, String message) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        String trimmed = raw.trim();
+        if (trimmed.length() > max) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, code, message);
+        }
+        return trimmed;
+    }
+
+    private static String normalizeInstagramHandle(String rawInstagram) {
+        if (rawInstagram == null || rawInstagram.isBlank()) {
+            return null;
+        }
+        String value = rawInstagram.trim();
+        if (value.startsWith("@")) {
+            value = value.substring(1).trim();
+        } else {
+            Matcher urlMatcher = INSTAGRAM_URL_PATTERN.matcher(value);
+            if (urlMatcher.matches()) {
+                value = urlMatcher.group(1);
+            }
+        }
+        if (!INSTAGRAM_HANDLE_PATTERN.matcher(value).matches()) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "INVALID_INSTAGRAM",
+                    "Informe um usuário do Instagram válido (até 30 caracteres: letras, números, ponto e sublinhado)."
+            );
+        }
+        return value;
+    }
+
+    private static String normalizeAccentColor(String rawAccentColor, String fallbackAccentColor) {
+        if (rawAccentColor == null || rawAccentColor.isBlank()) {
+            return fallbackAccentColor;
+        }
+        String normalized = rawAccentColor.trim().toLowerCase(Locale.ROOT);
+        if (!ALLOWED_ACCENT_COLORS.contains(normalized)) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "INVALID_ACCENT_COLOR",
+                    "Escolha uma cor de destaque válida entre as opções disponíveis."
+            );
+        }
+        return normalized;
+    }
+
+    private static String normalizeState(String rawState) {
+        if (rawState == null || rawState.isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_STATE", "Informe uma UF brasileira válida.");
+        }
+        String normalized = rawState.trim().toUpperCase(Locale.ROOT);
+        if (!BRAZILIAN_STATES.contains(normalized)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_STATE", "Informe uma UF brasileira válida.");
+        }
+        return normalized;
     }
 
     private static String validateSlug(String rawSlug) {
@@ -267,6 +370,17 @@ public class BarbershopService {
         return duplicateSlugException();
     }
 
-    private record ValidatedBarbershopData(String name, String city, String state, String phone, String slug) {
+    private record ValidatedBarbershopData(
+            String name,
+            String city,
+            String state,
+            String phone,
+            String slug,
+            String description,
+            String addressLine,
+            String neighborhood,
+            String instagramHandle,
+            String accentColor
+    ) {
     }
 }
