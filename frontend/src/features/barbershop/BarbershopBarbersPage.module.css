@@ -218,6 +218,17 @@
   font-weight: 600;
 }
 
+.avatarImage {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--color-control-border);
+  background: var(--color-surface-raised);
+  display: block;
+}
+
 .nameBlock {
   display: grid;
   gap: 2px;
@@ -377,6 +388,85 @@
 .dialogForm {
   display: grid;
   gap: 18px;
+}
+
+.avatarUploadRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-background);
+}
+
+.dialogAvatarWrap {
+  width: 60px;
+  height: 60px;
+  flex: none;
+}
+
+.dialogAvatarImage {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--color-control-border);
+  background: var(--color-surface-raised);
+  display: block;
+}
+
+.dialogAvatarFallback {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-control-border);
+  color: var(--color-accent);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.avatarUploadControls {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.avatarUploadLabel {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.avatarUploadButtons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hiddenFileInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.avatarError {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-danger);
+}
+
+.avatarSuccess {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-success);
 }
 
 .dialogBody {
@@ -598,6 +688,10 @@
 }
 
 @media (max-width: 600px) {
+  .avatarUploadRow {
+    flex-direction: column;
+  }
+
   .rowTwo,
   .segmented {
     grid-template-columns: 1fr;

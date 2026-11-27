@@ -1,9 +1,9 @@
 package com.barberplatform.shared.security;
 
 import com.barberplatform.identity.AccountUserDetailsService;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -69,7 +69,10 @@ public class SecurityConfiguration {
         http
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(csrfTokenRepository)
-                        .ignoringRequestMatchers("/api/webhooks/asaas")
+                        .ignoringRequestMatchers(
+                                "/api/webhooks/asaas",
+                                "/api/public/barbershops/**"
+                        )
                 )
                 .securityContext(context -> context
                         .securityContextRepository(securityContextRepository)
@@ -81,18 +84,66 @@ public class SecurityConfiguration {
                         .sessionFixation(fixation -> fixation.changeSessionId())
                 )
                 .authorizeHttpRequests(authorize -> authorize
+                        .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/session").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/session/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/session/logout").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/forgot-password").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/password-links/validate").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/password-links/consume").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/webhooks/asaas").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/public/platform-info").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/public/media/{assetId}").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/public/barbershops/{slug}").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/public/barbershops/{slug}/availability").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/public/barbershops/{slug}/appointments").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/public/barbershops/{slug}/appointments/lookup").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/public/barbershops/{slug}/appointments/cancel").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/session/password").authenticated()
                         .requestMatchers("/api/platform/team", "/api/platform/team/**").hasAuthority("PLATFORM_OWNER")
+                        .requestMatchers(HttpMethod.GET, "/api/billing/status")
+                        .hasAnyAuthority("BARBERSHOP_OWNER", "BARBERSHOP_MANAGER", "BARBERSHOP_BARBER")
                         .requestMatchers("/api/billing/**").hasAuthority("BARBERSHOP_OWNER")
-                        .requestMatchers("/api/barbershop", "/api/barbershop/**").hasAuthority("BARBERSHOP_OWNER")
+                        .requestMatchers(HttpMethod.POST, "/api/barbershop").hasAuthority("BARBERSHOP_OWNER")
+                        .requestMatchers("/api/barbershop/staff", "/api/barbershop/staff/**")
+                        .hasAuthority("BARBERSHOP_OWNER")
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/barbershop",
+                                "/api/barbershop/services",
+                                "/api/barbershop/barbers",
+                                "/api/barbershop/hours"
+                        )
+                        .hasAnyAuthority("BARBERSHOP_OWNER", "BARBERSHOP_MANAGER", "BARBERSHOP_BARBER")
+                        .requestMatchers(
+                                "/api/barbershop/appointments",
+                                "/api/barbershop/appointments/**",
+                                "/api/barbershop/time-blocks",
+                                "/api/barbershop/time-blocks/**"
+                        )
+                        .hasAnyAuthority("BARBERSHOP_OWNER", "BARBERSHOP_MANAGER", "BARBERSHOP_BARBER")
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/barbershop/reports",
+                                "/api/barbershop/notifications"
+                        )
+                        .hasAnyAuthority("BARBERSHOP_OWNER", "BARBERSHOP_MANAGER")
+                        .requestMatchers(
+                                HttpMethod.PUT,
+                                "/api/barbershop",
+                                "/api/barbershop/hours"
+                        )
+                        .hasAnyAuthority("BARBERSHOP_OWNER", "BARBERSHOP_MANAGER")
+                        .requestMatchers(
+                                "/api/barbershop/logo",
+                                "/api/barbershop/services",
+                                "/api/barbershop/services/**",
+                                "/api/barbershop/barbers",
+                                "/api/barbershop/barbers/**"
+                        )
+                        .hasAnyAuthority("BARBERSHOP_OWNER", "BARBERSHOP_MANAGER")
+                        .requestMatchers("/api/barbershop/**").hasAuthority("BARBERSHOP_OWNER")
                         .requestMatchers(HttpMethod.GET, "/api/platform/audit-logs")
                         .hasAnyAuthority("PLATFORM_OWNER", "PLATFORM_MANAGER")
                         .requestMatchers(HttpMethod.GET, "/api/platform/**")

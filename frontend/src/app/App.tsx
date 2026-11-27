@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getSession, logout, type Session } from '../features/auth/session';
+import {
+  getSession,
+  isBarbershopStaffRole,
+  logout,
+  type Session,
+} from '../features/auth/session';
+import { ForgotPasswordPage } from '../features/auth/ForgotPasswordPage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { RegisterPage } from '../features/auth/RegisterPage';
 import { SetPasswordPage } from '../features/auth/SetPasswordPage';
@@ -13,6 +19,8 @@ import { ReadOnlyRecords } from '../features/platform/records/ReadOnlyRecords';
 import { AuditLogsPage } from '../features/platform/audit/AuditLogsPage';
 import { PlatformSettingsPage } from '../features/platform/settings/PlatformSettingsPage';
 import { TeamPage } from '../features/platform/team/TeamPage';
+import { LandingPage } from '../features/public/LandingPage';
+import { LegalPage } from '../features/public/LegalPage';
 import { PublicBarbershopPage } from '../features/public/PublicBarbershopPage';
 import { Feedback, LoadingBlock } from '../shared/components/Feedback';
 import { useLocation } from './navigation';
@@ -49,10 +57,12 @@ export function App() {
 
   const url = new URL(location, window.location.origin);
   const publicSlug = extractPublicSlug(url.pathname);
-  const isPublicRoute = publicSlug !== null;
+  const isLegalRoute =
+    url.pathname === '/privacy' || url.pathname === '/terms';
+  const isPublicWithoutSession = publicSlug !== null || isLegalRoute;
 
   useEffect(() => {
-    if (isPublicRoute) {
+    if (isPublicWithoutSession) {
       setLoading(false);
       return;
     }
@@ -74,7 +84,7 @@ export function App() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [revision, isPublicRoute]);
+  }, [revision, isPublicWithoutSession]);
 
   const expireSession = useCallback(() => {
     setSession(null);
@@ -98,16 +108,41 @@ export function App() {
     }
   }
 
-  // Rota pública da barbearia (/b/:slug) deve abrir diretamente sem checar sessão.
+  // Rota pública da barbearia (/b/:slug) abre diretamente sem exigir sessão.
   if (publicSlug !== null) {
-    return <PublicBarbershopPage key={publicSlug} slug={publicSlug} />;
+    const initialToken = url.searchParams.get('agendamento');
+    return (
+      <PublicBarbershopPage
+        key={publicSlug}
+        slug={publicSlug}
+        initialBookingToken={initialToken}
+        onBookingTokenChange={(token) => {
+          const nextPath = token
+            ? `/b/${encodeURIComponent(publicSlug)}?agendamento=${encodeURIComponent(token)}`
+            : `/b/${encodeURIComponent(publicSlug)}`;
+          if (nextPath !== location) {
+            navigate(nextPath, true);
+          }
+        }}
+      />
+    );
+  }
+
+  if (url.pathname === '/privacy' || url.pathname === '/terms') {
+    return (
+      <LegalPage
+        kind={url.pathname === '/privacy' ? 'privacy' : 'terms'}
+        onNavigateHome={() => navigate('/')}
+        onNavigateLogin={() => navigate('/login')}
+      />
+    );
   }
 
   if (loading)
     return (
       <main className={styles.loadingPage}>
         <span className={styles.wordmark}>
-          Plataforma <small>Administração</small>
+          Plataforma <small>Barbearias e gestão</small>
         </span>
         <LoadingBlock label="Verificando sua sessão" />
       </main>
@@ -138,6 +173,17 @@ export function App() {
   }
 
   if (!session.authenticated || !session.user) {
+    if (url.pathname === '/') {
+      return (
+        <LandingPage
+          onNavigateLogin={() => navigate('/login')}
+          onNavigateRegister={() => navigate('/register')}
+          onNavigatePrivacy={() => navigate('/privacy')}
+          onNavigateTerms={() => navigate('/terms')}
+        />
+      );
+    }
+
     if (url.pathname === '/register') {
       return (
         <RegisterPage
@@ -151,29 +197,46 @@ export function App() {
       );
     }
 
+    if (url.pathname === '/forgot-password') {
+      return (
+        <ForgotPasswordPage
+          session={session}
+          onNavigateLogin={() => navigate('/login')}
+        />
+      );
+    }
+
     return (
       <LoginPage
         session={session}
         onSuccess={(result) => {
           setSession(result);
-          if (result.user?.role === 'BARBERSHOP_OWNER') {
+          if (result.user?.role === 'BARBERSHOP_BARBER') {
+            navigate('/barbershop/appointments', true);
+          } else if (
+            result.user &&
+            isBarbershopStaffRole(result.user.role)
+          ) {
             navigate('/barbershop', true);
           } else {
             navigate(pagePaths.overview, true);
           }
         }}
         onNavigateRegister={() => navigate('/register')}
+        onNavigateForgotPassword={() => navigate('/forgot-password')}
+        onNavigateHome={() => navigate('/')}
       />
     );
   }
 
-  if (session.user.role === 'BARBERSHOP_OWNER') {
+  if (isBarbershopStaffRole(session.user.role)) {
     return (
       <OwnerFlow
         session={session}
         user={session.user}
         pathname={url.pathname}
         onNavigate={navigate}
+        onSessionUpdated={setSession}
         onLogout={() => void signOut()}
         logoutError={logoutError}
         onSessionExpired={expireSession}

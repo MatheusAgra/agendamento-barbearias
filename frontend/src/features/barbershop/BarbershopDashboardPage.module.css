@@ -740,6 +740,133 @@
   background: rgb(255 155 168 / 20%);
 }
 
+.mediaRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-background);
+}
+
+.mediaThumbWrap {
+  width: 60px;
+  height: 60px;
+  flex: none;
+}
+
+.mediaThumbImage {
+  width: 60px;
+  height: 60px;
+  border-radius: 12px;
+  object-fit: cover;
+  border: 1px solid var(--color-control-border);
+  background: var(--color-surface-raised);
+  display: block;
+}
+
+.mediaThumbFallback {
+  width: 60px;
+  height: 60px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  color: var(--color-accent);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.mediaControls {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.mediaButtons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hiddenFileInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.mediaError {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-danger);
+}
+
+.mediaSuccess {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-success);
+}
+
+.reminderBox {
+  display: grid;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-background);
+}
+
+.checkboxRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.checkboxRow input {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.reminderHoursField {
+  display: grid;
+  gap: 6px;
+  max-width: 260px;
+}
+
+.reminderHoursField label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.reminderHoursField input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  color: var(--color-text);
+  font-size: 14px;
+}
+
+.reminderHoursField input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 @media (max-width: 960px) {
   .billingSummary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -766,6 +893,14 @@
 }
 
 @media (max-width: 560px) {
+  .mediaRow {
+    flex-direction: column;
+  }
+
+  .reminderHoursField {
+    max-width: none;
+  }
+
   .billingSummary,
   .rowTwo,
   .rowAddress {

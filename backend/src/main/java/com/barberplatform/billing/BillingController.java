@@ -1,5 +1,6 @@
 package com.barberplatform.billing;
 
+import com.barberplatform.barbershops.BarbershopAccessResolver;
 import com.barberplatform.billing.api.BillingStatusResponse;
 import com.barberplatform.billing.api.CheckoutRequest;
 import com.barberplatform.billing.api.CheckoutResponse;
@@ -17,14 +18,19 @@ import org.springframework.web.bind.annotation.RestController;
 public class BillingController {
 
     private final BillingService billingService;
+    private final BarbershopAccessResolver accessResolver;
 
-    public BillingController(BillingService billingService) {
+    public BillingController(
+            BillingService billingService,
+            BarbershopAccessResolver accessResolver
+    ) {
         this.billingService = billingService;
+        this.accessResolver = accessResolver;
     }
 
     @GetMapping("/status")
     public BillingStatusResponse status(@AuthenticationPrincipal AccountPrincipal principal) {
-        return billingService.status(principal.id());
+        return accessResolver.getBillingStatusForStaff(principal);
     }
 
     @PostMapping("/checkout")

@@ -35,7 +35,7 @@ public class BarbershopController {
 
     @GetMapping
     public BarbershopResponse getMine(@AuthenticationPrincipal AccountPrincipal principal) {
-        return barbershopService.getMine(principal.id());
+        return barbershopService.getMine(principal);
     }
 
     @PutMapping
@@ -43,6 +43,6 @@ public class BarbershopController {
             @AuthenticationPrincipal AccountPrincipal principal,
             @Valid @RequestBody BarbershopUpsertRequest request
     ) {
-        return barbershopService.updateMine(principal.id(), request);
+        return barbershopService.updateMine(principal, request);
     }
 }

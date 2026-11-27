@@ -24,6 +24,7 @@ import {
   type PublicBarbershopProfile,
   type PublicServiceItem,
 } from './publicApi';
+import { PublicBookingSection } from './PublicBookingSection';
 import {
   computeBrasiliaOpenStatus,
   getBrasiliaTimeInfo,
@@ -32,6 +33,8 @@ import styles from './PublicBarbershopPage.module.css';
 
 type PublicBarbershopPageProps = {
   slug: string;
+  initialBookingToken?: string | null;
+  onBookingTokenChange?: (token: string | null) => void;
 };
 
 type PublicErrorKind = 'not_found' | 'unavailable' | 'other';
@@ -76,7 +79,11 @@ function formatPublicBarberServices(
   return `${names.slice(0, 2).join(' · ')} e +${names.length - 2}`;
 }
 
-export function PublicBarbershopPage({ slug }: PublicBarbershopPageProps) {
+export function PublicBarbershopPage({
+  slug,
+  initialBookingToken,
+  onBookingTokenChange,
+}: PublicBarbershopPageProps) {
   const [data, setData] = useState<PublicBarbershopProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorState, setErrorState] = useState<{
@@ -85,10 +92,18 @@ export function PublicBarbershopPage({ slug }: PublicBarbershopPageProps) {
   } | null>(null);
   const [revision, setRevision] = useState(0);
   const [selectedBarberId, setSelectedBarberId] = useState<string | null>(null);
+  const [bookingServiceId, setBookingServiceId] = useState<string | null>(null);
+  const [bookingBarberId, setBookingBarberId] = useState<string | null>(null);
+  const [preselectVersion, setPreselectVersion] = useState(0);
+  const [logoLoadFailed, setLogoLoadFailed] = useState(false);
+  const [failedBarberAvatars, setFailedBarberAvatars] = useState<Set<string>>(
+    () => new Set(),
+  );
   const [clockTick, setClockTick] = useState(() => Date.now());
 
   const cleanSlug = slug.trim();
   const hasInvalidPath = !cleanSlug || cleanSlug.includes('/');
+  const hasInitialToken = Boolean(initialBookingToken?.trim());
 
   useEffect(() => {
     if (hasInvalidPath) {
@@ -105,6 +120,8 @@ export function PublicBarbershopPage({ slug }: PublicBarbershopPageProps) {
     setLoading(true);
     setErrorState(null);
     setSelectedBarberId(null);
+    setLogoLoadFailed(false);
+    setFailedBarberAvatars(new Set());
 
     getPublicBarbershop(cleanSlug, controller.signal)
       .then((profile) => {
@@ -146,6 +163,14 @@ export function PublicBarbershopPage({ slug }: PublicBarbershopPageProps) {
       document.title = previousTitle;
     };
   }, [data, errorState]);
+
+  useEffect(() => {
+    if (!data || !hasInitialToken) return;
+    const element = document.getElementById('public-booking');
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [data, hasInitialToken]);
 
   if (loading) {
     return (
@@ -267,9 +292,39 @@ export function PublicBarbershopPage({ slug }: PublicBarbershopPageProps) {
     [data.neighborhood?.trim(), cityState].filter(Boolean).join(' · '),
   ].filter((line): line is string => Boolean(line));
 
+  const canBookOnline =
+    data.hoursConfigured && data.services.length > 0 && data.barbers.length > 0;
+  const showBookingSection = canBookOnline || hasInitialToken;
+  const showLogoImage = Boolean(data.logoUrl) && !logoLoadFailed;
+
+  function scrollToBookingSection() {
+    const element = document.getElementById('public-booking');
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
   function handleSelectBarberFilter(barberId: string | null) {
     setSelectedBarberId(barberId);
   }
+
+  function handleQuickBookService(serviceId: string) {
+    setBookingServiceId(serviceId);
+    setBookingBarberId(selectedBarberId);
+    setPreselectVersion((value) => value + 1);
+    window.requestAnimationFrame(scrollToBookingSection);
+  }
+
+  const bookingBlock = showBookingSection ? (
+    <PublicBookingSection
+      barbershop={data}
+      initialToken={initialBookingToken}
+      onTokenChange={onBookingTokenChange}
+      preselectedBarberId={bookingBarberId}
+      preselectedServiceId={bookingServiceId}
+      preselectVersion={preselectVersion}
+    />
+  ) : null;
 
   return (
     <div className={styles.page} style={pageStyle}>
@@ -277,9 +332,18 @@ export function PublicBarbershopPage({ slug }: PublicBarbershopPageProps) {
         <header className={styles.heroCard}>
           <div className={styles.heroTop}>
             <div className={styles.heroIdentity}>
-              <div className={styles.monogram} aria-hidden="true">
-                {getInitials(data.name)}
-              </div>
+              {showLogoImage ? (
+                <img
+                  alt={`Logotipo da barbearia ${data.name}`}
+                  className={styles.logoImage}
+                  onError={() => setLogoLoadFailed(true)}
+                  src={data.logoUrl ?? undefined}
+                />
+              ) : (
+                <div className={styles.monogram} aria-hidden="true">
+                  {getInitials(data.name)}
+                </div>
+              )}
 
               <div className={styles.titleBlock}>
                 <p className={styles.locationLine}>
@@ -312,8 +376,26 @@ export function PublicBarbershopPage({ slug }: PublicBarbershopPageProps) {
           ) : null}
 
           <div className={styles.heroActions}>
+            {canBookOnline ? (
+              <a
+                className={styles.bookingButton}
+                href="#public-booking"
+                onClick={(event) => {
+                  event.preventDefault();
+                  scrollToBookingSection();
+                }}
+              >
+                <Icon name="calendar" size={16} strokeWidth={1.7} />
+                <span>Agendar horário</span>
+              </a>
+            ) : null}
+
             <a
-              className={styles.whatsappButton}
+              className={
+                canBookOnline
+                  ? styles.secondaryHeroButton
+                  : styles.whatsappButton
+              }
               href={buildWhatsappUrl(data.phone, data.name)}
               rel="noopener noreferrer"
               target="_blank"
@@ -338,6 +420,8 @@ export function PublicBarbershopPage({ slug }: PublicBarbershopPageProps) {
             ) : null}
           </div>
         </header>
+
+        {hasInitialToken ? bookingBlock : null}
 
         <section
           aria-labelledby="public-services-heading"
@@ -433,12 +517,23 @@ export function PublicBarbershopPage({ slug }: PublicBarbershopPageProps) {
                     <strong className={styles.servicePrice}>
                       {formatCurrency(service.priceMinor)}
                     </strong>
+                    {canBookOnline ? (
+                      <button
+                        className={styles.serviceBookButton}
+                        onClick={() => handleQuickBookService(service.id)}
+                        type="button"
+                      >
+                        Agendar
+                      </button>
+                    ) : null}
                   </div>
                 </li>
               ))}
             </ul>
           )}
         </section>
+
+        {!hasInitialToken ? bookingBlock : null}
 
         <section
           aria-labelledby="public-team-heading"
@@ -467,13 +562,29 @@ export function PublicBarbershopPage({ slug }: PublicBarbershopPageProps) {
                   : normalizeWeekDays(barber.businessHours).filter(
                       (day) => day.isOpen,
                     );
+                const showAvatar =
+                  Boolean(barber.avatarUrl) &&
+                  !failedBarberAvatars.has(barber.id);
 
                 return (
                   <article key={barber.id} className={styles.barberCard}>
                     <div className={styles.barberTop}>
-                      <span className={styles.barberAvatar} aria-hidden="true">
-                        {getInitials(barber.name)}
-                      </span>
+                      {showAvatar ? (
+                        <img
+                          alt={barber.name}
+                          className={styles.barberAvatarImage}
+                          onError={() =>
+                            setFailedBarberAvatars((prev) =>
+                              new Set(prev).add(barber.id),
+                            )
+                          }
+                          src={barber.avatarUrl ?? undefined}
+                        />
+                      ) : (
+                        <span className={styles.barberAvatar} aria-hidden="true">
+                          {getInitials(barber.name)}
+                        </span>
+                      )}
                       <div className={styles.barberHeading}>
                         <h3>{barber.name}</h3>
                         {barber.roleTitle ? (

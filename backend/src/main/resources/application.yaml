@@ -10,6 +10,21 @@ spring:
     locations: classpath:db/migration
     clean-disabled: true
     validate-migration-naming: true
+  servlet:
+    multipart:
+      max-file-size: 3MB
+      max-request-size: 4MB
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${MAIL_SMTP_AUTH:true}
+          starttls:
+            enable: ${MAIL_SMTP_STARTTLS:true}
   mvc:
     problemdetails:
       enabled: true
@@ -34,6 +49,7 @@ logging:
 
 app:
   business-time-zone: America/Sao_Paulo
+  public-base-url: ${APP_PUBLIC_BASE_URL:http://127.0.0.1:5173}
   provision-platform-user: false
   billing:
     enabled: ${BILLING_ENABLED:false}
@@ -43,3 +59,8 @@ app:
     base-url: ${ASAAS_BASE_URL:}
     api-key: ${ASAAS_API_KEY:}
     webhook-token: ${ASAAS_WEBHOOK_TOKEN:}
+  notifications:
+    email-enabled: ${NOTIFICATIONS_EMAIL_ENABLED:false}
+    from-address: ${NOTIFICATIONS_FROM_ADDRESS:no-reply@barberplatform.local}
+    whatsapp-webhook-url: ${WHATSAPP_WEBHOOK_URL:}
+    whatsapp-webhook-token: ${WHATSAPP_WEBHOOK_TOKEN:}

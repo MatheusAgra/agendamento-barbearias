@@ -59,7 +59,7 @@
 .accountActions {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 10px;
   flex: none;
 }
 
@@ -67,6 +67,7 @@
   display: grid;
   text-align: right;
   line-height: 1.3;
+  margin-right: 4px;
 }
 
 .ownerName {
@@ -80,6 +81,7 @@
   color: var(--color-text-muted);
 }
 
+.profileButton,
 .logoutButton {
   min-height: 36px;
   display: inline-flex;
@@ -99,6 +101,7 @@
     color var(--transition-fast);
 }
 
+.profileButton:hover,
 .logoutButton:hover {
   background: var(--color-surface-raised);
   border-color: var(--color-control-border);
@@ -115,8 +118,9 @@
   padding: 0 24px;
   list-style: none;
   display: flex;
+  flex-wrap: wrap;
   align-items: stretch;
-  gap: 6px;
+  gap: 4px;
 }
 
 .sectionNavButton {
@@ -227,8 +231,13 @@
     display: none;
   }
 
+  .profileButton,
   .logoutButton {
     min-height: 44px;
+  }
+
+  .profileButton span {
+    display: none;
   }
 
   .sectionNavList {

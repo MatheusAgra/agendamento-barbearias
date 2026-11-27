@@ -2,11 +2,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { HttpError } from '../../shared/api/http';
 import { Feedback, LoadingBlock } from '../../shared/components/Feedback';
 import type { Session, SessionUser } from '../auth/session';
+import { BarbershopAppointmentsPage } from './BarbershopAppointmentsPage';
 import { BarbershopBarbersPage } from './BarbershopBarbersPage';
 import { BarbershopDashboardPage } from './BarbershopDashboardPage';
 import { BarbershopHoursPage } from './BarbershopHoursPage';
 import { BarbershopOnboardingPage } from './BarbershopOnboardingPage';
+import { BarbershopReportsPage } from './BarbershopReportsPage';
 import { BarbershopServicesPage } from './BarbershopServicesPage';
+import { BarbershopTeamPage } from './BarbershopTeamPage';
 import { BillingOnboardingPage } from './BillingOnboardingPage';
 import { OwnerShell, type OwnerSection } from './OwnerShell';
 import {
@@ -22,16 +25,20 @@ type OwnerFlowProps = {
   user: SessionUser;
   pathname: string;
   onNavigate: (path: string, replace?: boolean) => void;
+  onSessionUpdated: (session: Session) => void;
   onLogout: () => void;
   logoutError: string | null;
   onSessionExpired: () => void;
 };
 
 const SECTION_PATHS: Record<OwnerSection, string> = {
+  appointments: '/barbershop/appointments',
   dashboard: '/barbershop',
   services: '/barbershop/services',
   barbers: '/barbershop/barbers',
   hours: '/barbershop/hours',
+  reports: '/barbershop/reports',
+  team: '/barbershop/team',
 };
 
 function resolveOnboardingPath(status: BillingStatusResponse): string {
@@ -39,12 +46,24 @@ function resolveOnboardingPath(status: BillingStatusResponse): string {
   return '/onboarding/billing';
 }
 
-function resolveOwnerSection(pathname: string): OwnerSection | null {
+function resolveAllowedSection(
+  pathname: string,
+  role: SessionUser['role'],
+): OwnerSection | null {
   const normalized = pathname.replace(/\/+$/, '') || '/';
   const match = (
     Object.entries(SECTION_PATHS) as [OwnerSection, string][]
   ).find(([, path]) => path === normalized);
-  return match ? match[0] : null;
+  if (!match) return null;
+
+  const section = match[0];
+  if (role === 'BARBERSHOP_BARBER') {
+    return section === 'appointments' ? 'appointments' : null;
+  }
+  if (role === 'BARBERSHOP_MANAGER' && section === 'team') {
+    return null;
+  }
+  return section;
 }
 
 export function OwnerFlow({
@@ -52,6 +71,7 @@ export function OwnerFlow({
   user,
   pathname,
   onNavigate,
+  onSessionUpdated,
   onLogout,
   logoutError,
   onSessionExpired,
@@ -67,6 +87,10 @@ export function OwnerFlow({
   const [loadingProfile, setLoadingProfile] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
   const [profileRevision, setProfileRevision] = useState(0);
+
+  const isOwner = user.role === 'BARBERSHOP_OWNER';
+  const isBarber = user.role === 'BARBERSHOP_BARBER';
+  const defaultSection: OwnerSection = isBarber ? 'appointments' : 'dashboard';
 
   useEffect(() => {
     const controller = new AbortController();
@@ -96,10 +120,10 @@ export function OwnerFlow({
     return () => controller.abort();
   }, [user.id, revision, onSessionExpired]);
 
-  const hasBarbershop = Boolean(billingStatus?.hasBarbershop);
+  const hasBarbershop = Boolean(billingStatus?.hasBarbershop) || !isOwner;
 
   useEffect(() => {
-    if (!hasBarbershop) {
+    if (!billingStatus || !hasBarbershop) {
       setProfile(null);
       setProfileError(null);
       setLoadingProfile(false);
@@ -131,7 +155,7 @@ export function OwnerFlow({
       });
 
     return () => controller.abort();
-  }, [hasBarbershop, user.id, profileRevision, onSessionExpired]);
+  }, [billingStatus, hasBarbershop, user.id, profileRevision, onSessionExpired]);
 
   const refreshStatus = useCallback(async () => {
     setRefreshing(true);
@@ -155,12 +179,14 @@ export function OwnerFlow({
     setProfileRevision((value) => value + 1);
   }, []);
 
-  const activeSection = hasBarbershop ? resolveOwnerSection(pathname) : null;
+  const activeSection = hasBarbershop
+    ? resolveAllowedSection(pathname, user.role)
+    : null;
   const targetPath = billingStatus
-    ? billingStatus.hasBarbershop
+    ? hasBarbershop
       ? activeSection
         ? SECTION_PATHS[activeSection]
-        : SECTION_PATHS.dashboard
+        : SECTION_PATHS[defaultSection]
       : resolveOnboardingPath(billingStatus)
     : null;
 
@@ -174,8 +200,11 @@ export function OwnerFlow({
   if (loading && !billingStatus) {
     return (
       <OwnerShell
+        session={session}
         user={user}
-        contextLabel="Verificando assinatura"
+        contextLabel="Verificando conta"
+        onSessionUpdated={onSessionUpdated}
+        onSessionExpired={onSessionExpired}
         onLogout={onLogout}
         logoutError={logoutError}
       >
@@ -187,13 +216,16 @@ export function OwnerFlow({
   if (error || !billingStatus || !targetPath) {
     return (
       <OwnerShell
+        session={session}
         user={user}
         contextLabel="Conta da barbearia"
+        onSessionUpdated={onSessionUpdated}
+        onSessionExpired={onSessionExpired}
         onLogout={onLogout}
         logoutError={logoutError}
       >
         <Feedback
-          title="Não foi possível carregar sua assinatura"
+          title="Não foi possível carregar sua conta"
           description={
             error ?? 'Não foi possível confirmar a situação da sua conta.'
           }
@@ -203,13 +235,16 @@ export function OwnerFlow({
     );
   }
 
-  if (!billingStatus.hasBarbershop) {
+  if (isOwner && !billingStatus.hasBarbershop) {
     if (targetPath === '/onboarding/billing') {
       return (
         <OwnerShell
+          session={session}
           user={user}
           contextLabel="Assinatura mensal"
           step={2}
+          onSessionUpdated={onSessionUpdated}
+          onSessionExpired={onSessionExpired}
           onLogout={onLogout}
           logoutError={logoutError}
         >
@@ -226,9 +261,12 @@ export function OwnerFlow({
 
     return (
       <OwnerShell
+        session={session}
         user={user}
         contextLabel="Cadastro inicial"
         step={3}
+        onSessionUpdated={onSessionUpdated}
+        onSessionExpired={onSessionExpired}
         onLogout={onLogout}
         logoutError={logoutError}
       >
@@ -247,16 +285,19 @@ export function OwnerFlow({
     );
   }
 
-  const currentSection = activeSection ?? 'dashboard';
+  const currentSection = activeSection ?? defaultSection;
   const contextLabel = profile?.name ?? 'Painel da barbearia';
 
   if (loadingProfile && !profile) {
     return (
       <OwnerShell
+        session={session}
         user={user}
         contextLabel={contextLabel}
         activeSection={currentSection}
         onNavigateSection={(section) => onNavigate(SECTION_PATHS[section])}
+        onSessionUpdated={onSessionUpdated}
+        onSessionExpired={onSessionExpired}
         onLogout={onLogout}
         logoutError={logoutError}
       >
@@ -268,10 +309,13 @@ export function OwnerFlow({
   if (profileError || !profile) {
     return (
       <OwnerShell
+        session={session}
         user={user}
         contextLabel="Painel da barbearia"
         activeSection={currentSection}
         onNavigateSection={(section) => onNavigate(SECTION_PATHS[section])}
+        onSessionUpdated={onSessionUpdated}
+        onSessionExpired={onSessionExpired}
         onLogout={onLogout}
         logoutError={logoutError}
       >
@@ -292,14 +336,32 @@ export function OwnerFlow({
 
   return (
     <OwnerShell
+      session={session}
       user={user}
       contextLabel={profile.name}
       activeSection={currentSection}
       onNavigateSection={(section) => onNavigate(SECTION_PATHS[section])}
+      onSessionUpdated={onSessionUpdated}
+      onSessionExpired={onSessionExpired}
       onLogout={onLogout}
       logoutError={logoutError}
     >
-      {currentSection === 'services' ? (
+      {currentSection === 'appointments' ? (
+        <BarbershopAppointmentsPage
+          session={session}
+          role={user.role}
+          ownBarberId={user.barberId ?? null}
+          editBlocked={editBlocked}
+          isSuspended={isSuspended}
+          isBillingBlocked={isBillingBlocked}
+          onGoToOverview={
+            isBarber ? undefined : () => onNavigate(SECTION_PATHS.dashboard)
+          }
+          onRefreshBilling={refreshStatus}
+          onReloadProfile={reloadProfile}
+          onSessionExpired={onSessionExpired}
+        />
+      ) : currentSection === 'services' ? (
         <BarbershopServicesPage
           session={session}
           editBlocked={editBlocked}
@@ -332,10 +394,27 @@ export function OwnerFlow({
           onReloadProfile={reloadProfile}
           onSessionExpired={onSessionExpired}
         />
+      ) : currentSection === 'reports' ? (
+        <BarbershopReportsPage
+          session={session}
+          onSessionExpired={onSessionExpired}
+        />
+      ) : currentSection === 'team' && isOwner ? (
+        <BarbershopTeamPage
+          session={session}
+          editBlocked={editBlocked}
+          isSuspended={isSuspended}
+          isBillingBlocked={isBillingBlocked}
+          onGoToOverview={() => onNavigate(SECTION_PATHS.dashboard)}
+          onRefreshBilling={refreshStatus}
+          onReloadProfile={reloadProfile}
+          onSessionExpired={onSessionExpired}
+        />
       ) : (
         <BarbershopDashboardPage
           session={session}
           profile={profile}
+          canManageBilling={isOwner}
           onProfileUpdated={setProfile}
           onReloadProfile={reloadProfile}
           billingStatus={billingStatus}

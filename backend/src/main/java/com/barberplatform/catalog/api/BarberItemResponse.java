@@ -13,6 +13,7 @@ public record BarberItemResponse(
         List<String> serviceIds,
         boolean usesBarbershopHours,
         List<BusinessHourDayDto> businessHours,
-        int displayOrder
+        int displayOrder,
+        String avatarUrl
 ) {
 }

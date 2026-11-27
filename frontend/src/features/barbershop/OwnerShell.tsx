@@ -1,43 +1,114 @@
-import type { ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
+import { BRAND_NAME } from '../../shared/brand';
 import { Icon, type IconName } from '../../shared/components/Icon';
-import type { SessionUser } from '../auth/session';
+import { AccountProfileDialog } from '../auth/AccountProfileDialog';
+import type { AccountRole, Session, SessionUser } from '../auth/session';
 import styles from './OwnerShell.module.css';
 
-export type OwnerSection = 'dashboard' | 'services' | 'barbers' | 'hours';
+export type OwnerSection =
+  | 'appointments'
+  | 'dashboard'
+  | 'services'
+  | 'barbers'
+  | 'hours'
+  | 'reports'
+  | 'team';
 
 const SECTION_ITEMS: readonly {
   section: OwnerSection;
   label: string;
+  barberLabel?: string;
   icon: IconName;
+  roles: readonly AccountRole[];
 }[] = [
-  { section: 'dashboard', label: 'Visão e vitrine', icon: 'barbershops' },
-  { section: 'services', label: 'Serviços', icon: 'scissors' },
-  { section: 'barbers', label: 'Barbeiros', icon: 'team' },
-  { section: 'hours', label: 'Expediente', icon: 'clock' },
+  {
+    section: 'appointments',
+    label: 'Agenda',
+    barberLabel: 'Minha agenda',
+    icon: 'calendar',
+    roles: ['BARBERSHOP_OWNER', 'BARBERSHOP_MANAGER', 'BARBERSHOP_BARBER'],
+  },
+  {
+    section: 'dashboard',
+    label: 'Visão e vitrine',
+    icon: 'barbershops',
+    roles: ['BARBERSHOP_OWNER', 'BARBERSHOP_MANAGER'],
+  },
+  {
+    section: 'services',
+    label: 'Serviços',
+    icon: 'scissors',
+    roles: ['BARBERSHOP_OWNER', 'BARBERSHOP_MANAGER'],
+  },
+  {
+    section: 'barbers',
+    label: 'Barbeiros',
+    icon: 'team',
+    roles: ['BARBERSHOP_OWNER', 'BARBERSHOP_MANAGER'],
+  },
+  {
+    section: 'hours',
+    label: 'Expediente',
+    icon: 'clock',
+    roles: ['BARBERSHOP_OWNER', 'BARBERSHOP_MANAGER'],
+  },
+  {
+    section: 'reports',
+    label: 'Relatórios',
+    icon: 'barChart',
+    roles: ['BARBERSHOP_OWNER', 'BARBERSHOP_MANAGER'],
+  },
+  {
+    section: 'team',
+    label: 'Acessos',
+    icon: 'key',
+    roles: ['BARBERSHOP_OWNER'],
+  },
 ];
 
+function formatRoleLabel(role: AccountRole): string {
+  if (role === 'BARBERSHOP_MANAGER') return 'Gerente da barbearia';
+  if (role === 'BARBERSHOP_BARBER') return 'Barbeiro';
+  return 'Dono da barbearia';
+}
+
 type OwnerShellProps = {
+  session: Session;
   user: SessionUser;
   contextLabel: string;
   step?: 2 | 3;
   activeSection?: OwnerSection;
   onNavigateSection?: (section: OwnerSection) => void;
+  onSessionUpdated: (session: Session) => void;
+  onSessionExpired: () => void;
   onLogout: () => void;
   logoutError?: string | null;
   children: ReactNode;
 };
 
 export function OwnerShell({
+  session,
   user,
   contextLabel,
   step,
   activeSection,
   onNavigateSection,
+  onSessionUpdated,
+  onSessionExpired,
   onLogout,
   logoutError,
   children,
 }: OwnerShellProps) {
-  const showNavigation = Boolean(!step && activeSection && onNavigateSection);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profileButtonRef = useRef<HTMLButtonElement>(null);
+
+  const visibleItems = SECTION_ITEMS.filter((item) =>
+    item.roles.includes(user.role),
+  );
+  const showNavigation = Boolean(
+    !step && activeSection && onNavigateSection && visibleItems.length > 0,
+  );
+  const roleLabel = formatRoleLabel(user.role);
 
   return (
     <div className={styles.shell}>
@@ -69,7 +140,7 @@ export function OwnerShell({
               />
             </svg>
             <div className={styles.brandText}>
-              <span className={styles.brandTitle}>Plataforma</span>
+              <span className={styles.brandTitle}>{BRAND_NAME}</span>
               <span className={styles.brandContext}>{contextLabel}</span>
             </div>
           </div>
@@ -77,8 +148,17 @@ export function OwnerShell({
           <div className={styles.accountActions}>
             <div className={styles.ownerMeta}>
               <span className={styles.ownerName}>{user.name}</span>
-              <span className={styles.ownerEmail}>{user.email}</span>
+              <span className={styles.ownerEmail}>{roleLabel}</span>
             </div>
+            <button
+              className={styles.profileButton}
+              onClick={() => setProfileOpen(true)}
+              ref={profileButtonRef}
+              type="button"
+            >
+              <Icon name="user" size={16} strokeWidth={1.5} />
+              <span>Meu perfil</span>
+            </button>
             <button
               className={styles.logoutButton}
               onClick={onLogout}
@@ -96,8 +176,12 @@ export function OwnerShell({
             className={styles.sectionNavWrap}
           >
             <ul className={styles.sectionNavList}>
-              {SECTION_ITEMS.map((item) => {
+              {visibleItems.map((item) => {
                 const isSelected = activeSection === item.section;
+                const label =
+                  user.role === 'BARBERSHOP_BARBER' && item.barberLabel
+                    ? item.barberLabel
+                    : item.label;
                 return (
                   <li key={item.section}>
                     <button
@@ -109,7 +193,7 @@ export function OwnerShell({
                       type="button"
                     >
                       <Icon name={item.icon} size={17} strokeWidth={1.6} />
-                      <span>{item.label}</span>
+                      <span>{label}</span>
                     </button>
                   </li>
                 );
@@ -127,9 +211,7 @@ export function OwnerShell({
               <span className={styles.stepLabel}>1. Conta criada</span>
             </li>
             <li
-              className={
-                step === 2 ? styles.stepActive : styles.stepDone
-              }
+              className={step === 2 ? styles.stepActive : styles.stepDone}
             >
               <span className={styles.stepRule} aria-hidden="true" />
               <span className={styles.stepLabel}>2. Assinatura mensal</span>
@@ -149,6 +231,25 @@ export function OwnerShell({
 
         {children}
       </main>
+
+      {profileOpen ? (
+        <AccountProfileDialog
+          session={session}
+          user={{
+            name: user.name,
+            email: user.email,
+            roleLabel,
+          }}
+          contextEyebrow="CONTA DA BARBEARIA"
+          returnFocusRef={profileButtonRef}
+          onSessionUpdated={onSessionUpdated}
+          onSessionExpired={() => {
+            setProfileOpen(false);
+            onSessionExpired();
+          }}
+          onClose={() => setProfileOpen(false)}
+        />
+      ) : null}
     </div>
   );
 }

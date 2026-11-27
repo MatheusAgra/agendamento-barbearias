@@ -1,5 +1,6 @@
 package com.barberplatform.identity;
 
+import com.barberplatform.barbershops.BarbershopAccessResolver;
 import com.barberplatform.identity.api.ChangePasswordRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -27,8 +28,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.security.Principal;
 import java.nio.charset.StandardCharsets;
+import java.security.Principal;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/session")
@@ -39,17 +41,20 @@ public class SessionController {
     private final SecurityContextRepository securityContextRepository;
     private final CsrfAuthenticationStrategy csrfAuthenticationStrategy;
     private final AccountPasswordService accountPasswordService;
+    private final BarbershopAccessResolver barbershopAccessResolver;
 
     public SessionController(
             AuthenticationManager authenticationManager,
             SecurityContextRepository securityContextRepository,
             CsrfAuthenticationStrategy csrfAuthenticationStrategy,
-            AccountPasswordService accountPasswordService
+            AccountPasswordService accountPasswordService,
+            BarbershopAccessResolver barbershopAccessResolver
     ) {
         this.authenticationManager = authenticationManager;
         this.securityContextRepository = securityContextRepository;
         this.csrfAuthenticationStrategy = csrfAuthenticationStrategy;
         this.accountPasswordService = accountPasswordService;
+        this.barbershopAccessResolver = barbershopAccessResolver;
     }
 
     @GetMapping
@@ -60,11 +65,16 @@ public class SessionController {
         }
 
         AccountPrincipal user = currentAccount(request.getUserPrincipal());
+        String barberId = user != null && user.role() == AccountRole.BARBERSHOP_BARBER
+                ? barbershopAccessResolver.findBarberIdForUser(user.id()).map(UUID::toString).orElse(null)
+                : null;
         return new SessionResponse(
                 user != null,
                 csrfToken.getToken(),
                 csrfToken.getHeaderName(),
-                user == null ? null : new SessionUser(user.id(), user.displayName(), user.email(), user.role())
+                user == null
+                        ? null
+                        : new SessionUser(user.id(), user.displayName(), user.email(), user.role(), barberId)
         );
     }
 
@@ -90,7 +100,7 @@ public class SessionController {
         if (!(authentication.getPrincipal() instanceof AccountPrincipal user)
                 || (user.role() != AccountRole.PLATFORM_OWNER
                         && user.role() != AccountRole.PLATFORM_MANAGER
-                        && user.role() != AccountRole.BARBERSHOP_OWNER)) {
+                        && !user.role().isBarbershopStaff())) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
@@ -156,9 +166,13 @@ public class SessionController {
     ) {
     }
 
-    public record SessionUser(String id, String name, String email, AccountRole role) {
-        public SessionUser(java.util.UUID id, String name, String email, AccountRole role) {
-            this(id.toString(), name, email, role);
+    public record SessionUser(String id, String name, String email, AccountRole role, String barberId) {
+        public SessionUser(UUID id, String name, String email, AccountRole role) {
+            this(id.toString(), name, email, role, null);
+        }
+
+        public SessionUser(UUID id, String name, String email, AccountRole role, String barberId) {
+            this(id.toString(), name, email, role, barberId);
         }
     }
 }

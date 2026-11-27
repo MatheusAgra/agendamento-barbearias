@@ -5,6 +5,7 @@ import com.barberplatform.barbershops.api.BarbershopUpsertRequest;
 import com.barberplatform.billing.BillingRepository;
 import com.barberplatform.billing.BillingService;
 import com.barberplatform.billing.api.BillingStatusResponse;
+import com.barberplatform.identity.AccountPrincipal;
 import com.barberplatform.shared.api.ApiException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
@@ -21,7 +22,14 @@ import java.util.regex.Pattern;
 public class BarbershopService {
 
     public static final String DEFAULT_ACCENT_COLOR = "cobalt";
+    public static final int DEFAULT_SLOT_INTERVAL_MINUTES = 15;
+    public static final int DEFAULT_MIN_BOOKING_NOTICE_MINUTES = 30;
+    public static final int DEFAULT_MAX_BOOKING_ADVANCE_DAYS = 30;
+    public static final int DEFAULT_CANCELLATION_DEADLINE_HOURS = 2;
+    public static final boolean DEFAULT_REMINDER_ENABLED = true;
+    public static final int DEFAULT_REMINDER_HOURS_BEFORE = 2;
 
+    private static final Set<Integer> ALLOWED_SLOT_INTERVALS = Set.of(15, 20, 30, 60);
     private static final Pattern SLUG_PATTERN = Pattern.compile("^[a-z0-9]+(?:-[a-z0-9]+)*$");
     private static final Pattern PHONE_ALLOWED_CHARACTERS = Pattern.compile("^[0-9()+\\-\\s]+$");
     private static final Pattern INSTAGRAM_URL_PATTERN = Pattern.compile(
@@ -36,7 +44,8 @@ public class BarbershopService {
 
     private static final Set<String> RESERVED_SLUGS = Set.of(
             "platform", "login", "register", "onboarding", "barbershop", "barbershops",
-            "api", "webhooks", "b", "admin", "auth", "billing", "session", "assets", "static"
+            "api", "webhooks", "b", "admin", "auth", "billing", "session", "assets",
+            "static", "privacy", "terms", "forgot-password", "set-password"
     );
 
     private static final Set<String> BRAZILIAN_STATES = Set.of(
@@ -47,15 +56,18 @@ public class BarbershopService {
     private final BarbershopRepository barbershopRepository;
     private final BillingRepository billingRepository;
     private final BillingService billingService;
+    private final BarbershopAccessResolver accessResolver;
 
     public BarbershopService(
             BarbershopRepository barbershopRepository,
             BillingRepository billingRepository,
-            BillingService billingService
+            BillingService billingService,
+            BarbershopAccessResolver accessResolver
     ) {
         this.barbershopRepository = barbershopRepository;
         this.billingRepository = billingRepository;
         this.billingService = billingService;
+        this.accessResolver = accessResolver;
     }
 
     @Transactional
@@ -80,7 +92,16 @@ public class BarbershopService {
             );
         }
 
-        ValidatedBarbershopData data = validate(request, DEFAULT_ACCENT_COLOR);
+        ValidatedBarbershopData data = validate(
+                request,
+                DEFAULT_ACCENT_COLOR,
+                DEFAULT_SLOT_INTERVAL_MINUTES,
+                DEFAULT_MIN_BOOKING_NOTICE_MINUTES,
+                DEFAULT_MAX_BOOKING_ADVANCE_DAYS,
+                DEFAULT_CANCELLATION_DEADLINE_HOURS,
+                DEFAULT_REMINDER_ENABLED,
+                DEFAULT_REMINDER_HOURS_BEFORE
+        );
         if (barbershopRepository.existsBySlugIgnoreCaseExcludingId(data.slug(), null)) {
             throw duplicateSlugException();
         }
@@ -99,7 +120,13 @@ public class BarbershopService {
                     data.addressLine(),
                     data.neighborhood(),
                     data.instagramHandle(),
-                    data.accentColor()
+                    data.accentColor(),
+                    data.bookingSlotIntervalMinutes(),
+                    data.minBookingNoticeMinutes(),
+                    data.maxBookingAdvanceDays(),
+                    data.cancellationDeadlineHours(),
+                    data.reminderEnabled(),
+                    data.reminderHoursBefore()
             );
         } catch (DuplicateKeyException exception) {
             throw mapDuplicateKey(exception);
@@ -119,13 +146,21 @@ public class BarbershopService {
                 data.addressLine(),
                 data.neighborhood(),
                 data.instagramHandle(),
-                data.accentColor()
+                data.accentColor(),
+                null,
+                data.bookingSlotIntervalMinutes(),
+                data.minBookingNoticeMinutes(),
+                data.maxBookingAdvanceDays(),
+                data.cancellationDeadlineHours(),
+                data.reminderEnabled(),
+                data.reminderHoursBefore()
         );
     }
 
     @Transactional(readOnly = true)
-    public BarbershopResponse getMine(UUID ownerUserId) {
-        return barbershopRepository.findByOwnerUserId(ownerUserId)
+    public BarbershopResponse getMine(AccountPrincipal principal) {
+        BarbershopAccess access = accessResolver.resolveForRead(principal);
+        return barbershopRepository.findById(access.barbershopId())
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.NOT_FOUND,
                         "BARBERSHOP_NOT_FOUND",
@@ -134,36 +169,29 @@ public class BarbershopService {
     }
 
     @Transactional
-    public BarbershopResponse updateMine(UUID ownerUserId, BarbershopUpsertRequest request) {
-        BarbershopResponse existing = barbershopRepository.findByOwnerUserId(ownerUserId)
+    public BarbershopResponse updateMine(AccountPrincipal principal, BarbershopUpsertRequest request) {
+        BarbershopAccess access = accessResolver.resolveForManagementWrite(principal);
+        BarbershopResponse existing = barbershopRepository.findById(access.barbershopId())
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.NOT_FOUND,
                         "BARBERSHOP_NOT_FOUND",
                         "Nenhuma barbearia cadastrada para esta conta."
                 ));
 
-        if ("suspended".equals(existing.status())) {
-            throw new ApiException(
-                    HttpStatus.FORBIDDEN,
-                    "BARBERSHOP_SUSPENDED",
-                    "Sua barbearia está suspensa pela plataforma. Entre em contato com o suporte para reativação."
-            );
-        }
-
-        BillingStatusResponse billingStatus = billingService.status(ownerUserId);
-        if (!billingStatus.accessState().isOperationallyAllowed()) {
-            throw new ApiException(
-                    HttpStatus.FORBIDDEN,
-                    "SUBSCRIPTION_BLOCKED",
-                    "Sua assinatura está bloqueada ou expirada. Regularize a cobrança para editar a barbearia."
-            );
-        }
-
         String fallbackAccent = existing.accentColor() != null && !existing.accentColor().isBlank()
                 ? existing.accentColor()
                 : DEFAULT_ACCENT_COLOR;
-        ValidatedBarbershopData data = validate(request, fallbackAccent);
-        UUID barbershopId = UUID.fromString(existing.id());
+        ValidatedBarbershopData data = validate(
+                request,
+                fallbackAccent,
+                existing.bookingSlotIntervalMinutes(),
+                existing.minBookingNoticeMinutes(),
+                existing.maxBookingAdvanceDays(),
+                existing.cancellationDeadlineHours(),
+                existing.reminderEnabled(),
+                existing.reminderHoursBefore()
+        );
+        UUID barbershopId = access.barbershopId();
         if (barbershopRepository.existsBySlugIgnoreCaseExcludingId(data.slug(), barbershopId)) {
             throw duplicateSlugException();
         }
@@ -171,7 +199,6 @@ public class BarbershopService {
         try {
             barbershopRepository.updateBarbershop(
                     barbershopId,
-                    ownerUserId,
                     data.name(),
                     data.city(),
                     data.state(),
@@ -181,7 +208,13 @@ public class BarbershopService {
                     data.addressLine(),
                     data.neighborhood(),
                     data.instagramHandle(),
-                    data.accentColor()
+                    data.accentColor(),
+                    data.bookingSlotIntervalMinutes(),
+                    data.minBookingNoticeMinutes(),
+                    data.maxBookingAdvanceDays(),
+                    data.cancellationDeadlineHours(),
+                    data.reminderEnabled(),
+                    data.reminderHoursBefore()
             );
         } catch (DuplicateKeyException exception) {
             throw mapDuplicateKey(exception);
@@ -199,7 +232,14 @@ public class BarbershopService {
                 data.addressLine(),
                 data.neighborhood(),
                 data.instagramHandle(),
-                data.accentColor()
+                data.accentColor(),
+                existing.logoUrl(),
+                data.bookingSlotIntervalMinutes(),
+                data.minBookingNoticeMinutes(),
+                data.maxBookingAdvanceDays(),
+                data.cancellationDeadlineHours(),
+                data.reminderEnabled(),
+                data.reminderHoursBefore()
         );
     }
 
@@ -223,7 +263,16 @@ public class BarbershopService {
         return trimmed;
     }
 
-    private static ValidatedBarbershopData validate(BarbershopUpsertRequest request, String fallbackAccentColor) {
+    private static ValidatedBarbershopData validate(
+            BarbershopUpsertRequest request,
+            String fallbackAccentColor,
+            int fallbackSlotInterval,
+            int fallbackMinNotice,
+            int fallbackMaxAdvanceDays,
+            int fallbackCancelDeadlineHours,
+            boolean fallbackReminderEnabled,
+            int fallbackReminderHoursBefore
+    ) {
         String name = normalizeText(request.name(), 2, 160, "INVALID_NAME",
                 "O nome da barbearia deve ter entre 2 e 160 caracteres.");
         String city = normalizeText(request.city(), 2, 100, "INVALID_CITY",
@@ -239,6 +288,66 @@ public class BarbershopService {
                 "O bairro deve ter no máximo 100 caracteres.");
         String instagramHandle = normalizeInstagramHandle(request.instagramHandle());
         String accentColor = normalizeAccentColor(request.accentColor(), fallbackAccentColor);
+
+        int slotInterval = request.bookingSlotIntervalMinutes() == null
+                ? fallbackSlotInterval
+                : request.bookingSlotIntervalMinutes();
+        if (!ALLOWED_SLOT_INTERVALS.contains(slotInterval)) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "INVALID_BOOKING_INTERVAL",
+                    "O intervalo da agenda deve ser de 15, 20, 30 ou 60 minutos."
+            );
+        }
+
+        int minNotice = request.minBookingNoticeMinutes() == null
+                ? fallbackMinNotice
+                : request.minBookingNoticeMinutes();
+        if (minNotice < 0 || minNotice > 1440) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "INVALID_BOOKING_NOTICE",
+                    "A antecedência mínima deve ficar entre 0 e 1440 minutos."
+            );
+        }
+
+        int maxAdvanceDays = request.maxBookingAdvanceDays() == null
+                ? fallbackMaxAdvanceDays
+                : request.maxBookingAdvanceDays();
+        if (maxAdvanceDays < 1 || maxAdvanceDays > 90) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "INVALID_BOOKING_ADVANCE",
+                    "A janela máxima de agendamento deve ficar entre 1 e 90 dias."
+            );
+        }
+
+        int cancellationDeadlineHours = request.cancellationDeadlineHours() == null
+                ? fallbackCancelDeadlineHours
+                : request.cancellationDeadlineHours();
+        if (cancellationDeadlineHours < 0 || cancellationDeadlineHours > 72) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "INVALID_CANCELLATION_DEADLINE",
+                    "O prazo limite para cancelamento deve ficar entre 0 e 72 horas."
+            );
+        }
+
+        boolean reminderEnabled = request.reminderEnabled() == null
+                ? fallbackReminderEnabled
+                : request.reminderEnabled();
+
+        int reminderHoursBefore = request.reminderHoursBefore() == null
+                ? fallbackReminderHoursBefore
+                : request.reminderHoursBefore();
+        if (reminderHoursBefore < 1 || reminderHoursBefore > 24) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "INVALID_REMINDER_HOURS",
+                    "O envio do lembrete automático deve ficar entre 1 e 24 horas antes."
+            );
+        }
+
         return new ValidatedBarbershopData(
                 name,
                 city,
@@ -249,7 +358,13 @@ public class BarbershopService {
                 addressLine,
                 neighborhood,
                 instagramHandle,
-                accentColor
+                accentColor,
+                slotInterval,
+                minNotice,
+                maxAdvanceDays,
+                cancellationDeadlineHours,
+                reminderEnabled,
+                reminderHoursBefore
         );
     }
 
@@ -380,7 +495,13 @@ public class BarbershopService {
             String addressLine,
             String neighborhood,
             String instagramHandle,
-            String accentColor
+            String accentColor,
+            int bookingSlotIntervalMinutes,
+            int minBookingNoticeMinutes,
+            int maxBookingAdvanceDays,
+            int cancellationDeadlineHours,
+            boolean reminderEnabled,
+            int reminderHoursBefore
     ) {
     }
 }

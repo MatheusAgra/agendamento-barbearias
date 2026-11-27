@@ -35,7 +35,7 @@ public class OwnerCatalogController {
 
     @GetMapping("/services")
     public ServiceListResponse listServices(@AuthenticationPrincipal AccountPrincipal principal) {
-        return catalogService.listServices(principal.id());
+        return catalogService.listServices(principal);
     }
 
     @PostMapping("/services")
@@ -44,7 +44,7 @@ public class OwnerCatalogController {
             @AuthenticationPrincipal AccountPrincipal principal,
             @RequestBody(required = false) ServiceUpsertRequest request
     ) {
-        return catalogService.createService(principal.id(), request);
+        return catalogService.createService(principal, request);
     }
 
     @PutMapping("/services/{id}")
@@ -53,7 +53,7 @@ public class OwnerCatalogController {
             @PathVariable UUID id,
             @RequestBody(required = false) ServiceUpsertRequest request
     ) {
-        return catalogService.updateService(principal.id(), id, request);
+        return catalogService.updateService(principal, id, request);
     }
 
     @DeleteMapping("/services/{id}")
@@ -62,12 +62,12 @@ public class OwnerCatalogController {
             @AuthenticationPrincipal AccountPrincipal principal,
             @PathVariable UUID id
     ) {
-        catalogService.deleteService(principal.id(), id);
+        catalogService.deleteService(principal, id);
     }
 
     @GetMapping("/barbers")
     public BarberListResponse listBarbers(@AuthenticationPrincipal AccountPrincipal principal) {
-        return catalogService.listBarbers(principal.id());
+        return catalogService.listBarbers(principal);
     }
 
     @PostMapping("/barbers")
@@ -76,7 +76,7 @@ public class OwnerCatalogController {
             @AuthenticationPrincipal AccountPrincipal principal,
             @RequestBody(required = false) BarberUpsertRequest request
     ) {
-        return catalogService.createBarber(principal.id(), request);
+        return catalogService.createBarber(principal, request);
     }
 
     @PutMapping("/barbers/{id}")
@@ -85,7 +85,7 @@ public class OwnerCatalogController {
             @PathVariable UUID id,
             @RequestBody(required = false) BarberUpsertRequest request
     ) {
-        return catalogService.updateBarber(principal.id(), id, request);
+        return catalogService.updateBarber(principal, id, request);
     }
 
     @DeleteMapping("/barbers/{id}")
@@ -94,12 +94,12 @@ public class OwnerCatalogController {
             @AuthenticationPrincipal AccountPrincipal principal,
             @PathVariable UUID id
     ) {
-        catalogService.deleteBarber(principal.id(), id);
+        catalogService.deleteBarber(principal, id);
     }
 
     @GetMapping("/hours")
     public BarbershopHoursResponse getHours(@AuthenticationPrincipal AccountPrincipal principal) {
-        return catalogService.getHours(principal.id());
+        return catalogService.getHours(principal);
     }
 
     @PutMapping("/hours")
@@ -107,6 +107,6 @@ public class OwnerCatalogController {
             @AuthenticationPrincipal AccountPrincipal principal,
             @RequestBody(required = false) BarbershopHoursUpdateRequest request
     ) {
-        return catalogService.updateHours(principal.id(), request);
+        return catalogService.updateHours(principal, request);
     }
 }

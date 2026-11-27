@@ -43,7 +43,8 @@ public class CatalogRepository {
             rs.getBoolean("active"),
             rs.getBoolean("all_services"),
             rs.getBoolean("uses_barbershop_hours"),
-            rs.getInt("display_order")
+            rs.getInt("display_order"),
+            rs.getObject("avatar_asset_id", UUID.class)
     );
 
     private static final RowMapper<BusinessHourDayDto> BUSINESS_HOUR_MAPPER = (rs, rowNum) -> new BusinessHourDayDto(
@@ -61,30 +62,13 @@ public class CatalogRepository {
         this.jdbcTemplate = jdbcTemplate;
     }
 
-    public Optional<OwnerBarbershopRecord> findOwnerBarbershop(UUID ownerUserId, boolean forUpdate) {
-        String sql = """
-                SELECT id, owner_user_id, name, slug, status
-                FROM barbershops
-                WHERE owner_user_id = :ownerUserId
-                """ + (forUpdate ? " FOR UPDATE" : "");
-        List<OwnerBarbershopRecord> rows = jdbcTemplate.query(
-                sql,
-                new MapSqlParameterSource("ownerUserId", ownerUserId),
-                (rs, rowNum) -> new OwnerBarbershopRecord(
-                        rs.getObject("id", UUID.class),
-                        rs.getObject("owner_user_id", UUID.class),
-                        rs.getString("name"),
-                        rs.getString("slug"),
-                        rs.getString("status")
-                )
-        );
-        return rows.stream().findFirst();
-    }
-
     public Optional<PublicBarbershopRecord> findPublicBarbershopBySlug(String slug) {
         List<PublicBarbershopRecord> rows = jdbcTemplate.query("""
                         SELECT id, owner_user_id, name, slug, description, address_line, neighborhood,
-                               city, state, phone, instagram_handle, accent_color, status
+                               city, state, phone, instagram_handle, accent_color, status,
+                               logo_asset_id, booking_slot_interval_minutes, min_booking_notice_minutes,
+                               max_booking_advance_days, cancellation_deadline_hours,
+                               reminder_enabled, reminder_hours_before
                         FROM barbershops
                         WHERE LOWER(slug) = LOWER(:slug)
                         """,
@@ -102,7 +86,14 @@ public class CatalogRepository {
                         rs.getString("phone"),
                         rs.getString("instagram_handle"),
                         rs.getString("accent_color"),
-                        rs.getString("status")
+                        rs.getString("status"),
+                        rs.getObject("logo_asset_id", UUID.class),
+                        rs.getInt("booking_slot_interval_minutes"),
+                        rs.getInt("min_booking_notice_minutes"),
+                        rs.getInt("max_booking_advance_days"),
+                        rs.getInt("cancellation_deadline_hours"),
+                        rs.getBoolean("reminder_enabled"),
+                        rs.getInt("reminder_hours_before")
                 ));
         return rows.stream().findFirst();
     }
@@ -148,6 +139,38 @@ public class CatalogRepository {
                         .addValue("serviceId", serviceId),
                 SERVICE_MAPPER);
         return rows.stream().findFirst();
+    }
+
+    public boolean hasAppointmentsForService(UUID barbershopId, UUID serviceId) {
+        Boolean exists = jdbcTemplate.queryForObject("""
+                        SELECT EXISTS (
+                            SELECT 1
+                            FROM appointments
+                            WHERE barbershop_id = :barbershopId
+                              AND service_id = :serviceId
+                        )
+                        """,
+                new MapSqlParameterSource()
+                        .addValue("barbershopId", barbershopId)
+                        .addValue("serviceId", serviceId),
+                Boolean.class);
+        return Boolean.TRUE.equals(exists);
+    }
+
+    public boolean hasAppointmentsForBarber(UUID barbershopId, UUID barberId) {
+        Boolean exists = jdbcTemplate.queryForObject("""
+                        SELECT EXISTS (
+                            SELECT 1
+                            FROM appointments
+                            WHERE barbershop_id = :barbershopId
+                              AND barber_id = :barberId
+                        )
+                        """,
+                new MapSqlParameterSource()
+                        .addValue("barbershopId", barbershopId)
+                        .addValue("barberId", barberId),
+                Boolean.class);
+        return Boolean.TRUE.equals(exists);
     }
 
     public int nextServiceDisplayOrder(UUID barbershopId) {
@@ -256,7 +279,7 @@ public class CatalogRepository {
     public List<BarberRecord> findBarbersByBarbershop(UUID barbershopId, boolean activeOnly) {
         String sql = """
                 SELECT id, name, role_title, bio, phone, active,
-                       all_services, uses_barbershop_hours, display_order
+                       all_services, uses_barbershop_hours, display_order, avatar_asset_id
                 FROM barbershop_barbers
                 WHERE barbershop_id = :barbershopId
                 """
@@ -272,7 +295,7 @@ public class CatalogRepository {
     public Optional<BarberRecord> findBarberByIdAndBarbershopId(UUID barbershopId, UUID barberId) {
         List<BarberRecord> rows = jdbcTemplate.query("""
                         SELECT id, name, role_title, bio, phone, active,
-                               all_services, uses_barbershop_hours, display_order
+                               all_services, uses_barbershop_hours, display_order, avatar_asset_id
                         FROM barbershop_barbers
                         WHERE barbershop_id = :barbershopId
                           AND id = :barberId
@@ -547,15 +570,6 @@ public class CatalogRepository {
                 .addValue("breakEndTime", day.breakEndTime(), Types.TIME);
     }
 
-    public record OwnerBarbershopRecord(
-            UUID id,
-            UUID ownerUserId,
-            String name,
-            String slug,
-            String status
-    ) {
-    }
-
     public record PublicBarbershopRecord(
             UUID id,
             UUID ownerUserId,
@@ -569,8 +583,18 @@ public class CatalogRepository {
             String phone,
             String instagramHandle,
             String accentColor,
-            String status
+            String status,
+            UUID logoAssetId,
+            int bookingSlotIntervalMinutes,
+            int minBookingNoticeMinutes,
+            int maxBookingAdvanceDays,
+            int cancellationDeadlineHours,
+            boolean reminderEnabled,
+            int reminderHoursBefore
     ) {
+        public String logoUrl() {
+            return logoAssetId == null ? null : "/api/public/media/" + logoAssetId;
+        }
     }
 
     public record BarberRecord(
@@ -582,7 +606,11 @@ public class CatalogRepository {
             boolean active,
             boolean allServices,
             boolean usesBarbershopHours,
-            int displayOrder
+            int displayOrder,
+            UUID avatarAssetId
     ) {
+        public String avatarUrl() {
+            return avatarAssetId == null ? null : "/api/public/media/" + avatarAssetId;
+        }
     }
 }

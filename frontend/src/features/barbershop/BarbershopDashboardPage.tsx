@@ -3,10 +3,11 @@ import {
   useId,
   useRef,
   useState,
+  type ChangeEvent,
   type CSSProperties,
   type FormEvent,
 } from 'react';
-import { HttpError } from '../../shared/api/http';
+import { errorMessage, HttpError } from '../../shared/api/http';
 import { Icon } from '../../shared/components/Icon';
 import {
   BRAZILIAN_STATES,
@@ -36,12 +37,18 @@ import {
   type BillingMethod,
   type BillingStatusResponse,
 } from './barbershopApi';
-import { cleanInstagramHandle } from './catalogHelpers';
+import { cleanInstagramHandle, getInitials } from './catalogHelpers';
+import {
+  deleteBarbershopLogo,
+  uploadBarbershopLogo,
+  validateImageFile,
+} from './schedulingApi';
 import styles from './BarbershopDashboardPage.module.css';
 
 type BarbershopDashboardPageProps = {
   session: Session;
   profile: BarbershopProfile;
+  canManageBilling?: boolean;
   onProfileUpdated: (updated: BarbershopProfile) => void;
   onReloadProfile: () => void;
   billingStatus: BillingStatusResponse;
@@ -51,6 +58,43 @@ type BarbershopDashboardPageProps = {
 };
 
 const DESCRIPTION_MAX_LENGTH = 500;
+const SLOT_INTERVAL_OPTIONS = [15, 20, 30, 60] as const;
+
+function buildProfileFormKey(profile: BarbershopProfile): string {
+  return [
+    profile.id,
+    profile.name,
+    profile.city,
+    profile.state,
+    profile.phone,
+    profile.slug,
+    profile.description ?? '',
+    profile.addressLine ?? '',
+    profile.neighborhood ?? '',
+    profile.instagramHandle ?? '',
+    profile.accentColor,
+    profile.bookingSlotIntervalMinutes,
+    profile.minBookingNoticeMinutes,
+    profile.maxBookingAdvanceDays,
+    profile.cancellationDeadlineHours,
+    profile.reminderEnabled,
+    profile.reminderHoursBefore,
+  ].join('\u0000');
+}
+
+function parseBoundedInteger(
+  raw: string,
+  min: number,
+  max: number,
+): number | null {
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const parsed = Number(trimmed);
+  if (!Number.isSafeInteger(parsed) || parsed < min || parsed > max) {
+    return null;
+  }
+  return parsed;
+}
 
 function formatDaysLabel(days: number): string {
   return days === 1 ? '1 dia' : `${days} dias`;
@@ -99,6 +143,7 @@ function remainingGraceCopy(overdueDays: number, graceDaysRemaining: number) {
 export function BarbershopDashboardPage({
   session,
   profile,
+  canManageBilling = true,
   onProfileUpdated,
   onReloadProfile,
   billingStatus,
@@ -120,6 +165,29 @@ export function BarbershopDashboardPage({
   const [accentColor, setAccentColor] = useState<AccentColorKey>(
     () => resolveAccentColor(profile.accentColor).key,
   );
+  const [slotIntervalMinutes, setSlotIntervalMinutes] = useState<number>(
+    profile.bookingSlotIntervalMinutes ?? 15,
+  );
+  const [minNoticeInput, setMinNoticeInput] = useState(
+    String(profile.minBookingNoticeMinutes ?? 30),
+  );
+  const [maxAdvanceDaysInput, setMaxAdvanceDaysInput] = useState(
+    String(profile.maxBookingAdvanceDays ?? 30),
+  );
+  const [cancellationHoursInput, setCancellationHoursInput] = useState(
+    String(profile.cancellationDeadlineHours ?? 2),
+  );
+  const [reminderEnabled, setReminderEnabled] = useState(
+    profile.reminderEnabled ?? true,
+  );
+  const [reminderHoursInput, setReminderHoursInput] = useState(
+    String(profile.reminderHoursBefore ?? 2),
+  );
+
+  const [logoBusy, setLogoBusy] = useState(false);
+  const [logoError, setLogoError] = useState<string | null>(null);
+  const [logoSuccess, setLogoSuccess] = useState<string | null>(null);
+  const [failedLogoUrl, setFailedLogoUrl] = useState<string | null>(null);
 
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -133,13 +201,25 @@ export function BarbershopDashboardPage({
 
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const cancelButtonRef = useRef<HTMLButtonElement>(null);
+  const logoInputRef = useRef<HTMLInputElement>(null);
 
   const formErrorId = useId();
   const slugHintId = useId();
   const descriptionHintId = useId();
   const instagramHintId = useId();
+  const noticeHintId = useId();
+  const advanceHintId = useId();
+  const cancelHintId = useId();
+
+  // Sincroniza o formulário quando o cadastro ou regras mudam no servidor,
+  // sem apagar edições em andamento ao enviar ou remover apenas o logotipo.
+  const lastSyncedProfileKeyRef = useRef(buildProfileFormKey(profile));
 
   useEffect(() => {
+    const nextKey = buildProfileFormKey(profile);
+    if (lastSyncedProfileKeyRef.current === nextKey) return;
+    lastSyncedProfileKeyRef.current = nextKey;
+
     setName(profile.name);
     setCity(profile.city);
     setStateCode(profile.state);
@@ -150,6 +230,12 @@ export function BarbershopDashboardPage({
     setNeighborhood(profile.neighborhood ?? '');
     setInstagramHandle(cleanInstagramHandle(profile.instagramHandle));
     setAccentColor(resolveAccentColor(profile.accentColor).key);
+    setSlotIntervalMinutes(profile.bookingSlotIntervalMinutes ?? 15);
+    setMinNoticeInput(String(profile.minBookingNoticeMinutes ?? 30));
+    setMaxAdvanceDaysInput(String(profile.maxBookingAdvanceDays ?? 30));
+    setCancellationHoursInput(String(profile.cancellationDeadlineHours ?? 2));
+    setReminderEnabled(profile.reminderEnabled ?? true);
+    setReminderHoursInput(String(profile.reminderHoursBefore ?? 2));
   }, [profile]);
 
   const blocked = isAccessBlocked(billingStatus);
@@ -177,7 +263,14 @@ export function BarbershopDashboardPage({
     neighborhood.trim() !== (profile.neighborhood ?? '') ||
     cleanInstagramHandle(instagramHandle) !==
       cleanInstagramHandle(profile.instagramHandle) ||
-    accentColor !== resolveAccentColor(profile.accentColor).key;
+    accentColor !== resolveAccentColor(profile.accentColor).key ||
+    slotIntervalMinutes !== (profile.bookingSlotIntervalMinutes ?? 15) ||
+    minNoticeInput.trim() !== String(profile.minBookingNoticeMinutes ?? 30) ||
+    maxAdvanceDaysInput.trim() !== String(profile.maxBookingAdvanceDays ?? 30) ||
+    cancellationHoursInput.trim() !==
+      String(profile.cancellationDeadlineHours ?? 2) ||
+    reminderEnabled !== (profile.reminderEnabled ?? true) ||
+    reminderHoursInput.trim() !== String(profile.reminderHoursBefore ?? 2);
 
   function resetFormFields() {
     setName(profile.name);
@@ -190,8 +283,82 @@ export function BarbershopDashboardPage({
     setNeighborhood(profile.neighborhood ?? '');
     setInstagramHandle(cleanInstagramHandle(profile.instagramHandle));
     setAccentColor(resolveAccentColor(profile.accentColor).key);
+    setSlotIntervalMinutes(profile.bookingSlotIntervalMinutes ?? 15);
+    setMinNoticeInput(String(profile.minBookingNoticeMinutes ?? 30));
+    setMaxAdvanceDaysInput(String(profile.maxBookingAdvanceDays ?? 30));
+    setCancellationHoursInput(String(profile.cancellationDeadlineHours ?? 2));
+    setReminderEnabled(profile.reminderEnabled ?? true);
+    setReminderHoursInput(String(profile.reminderHoursBefore ?? 2));
     setSaveError(null);
     setSaveSuccess(null);
+  }
+
+  async function handleLogoFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || logoBusy || editBlocked) return;
+
+    const validationError = validateImageFile(file);
+    if (validationError) {
+      setLogoError(validationError);
+      setLogoSuccess(null);
+      return;
+    }
+
+    setLogoBusy(true);
+    setLogoError(null);
+    setLogoSuccess(null);
+
+    try {
+      const uploaded = await uploadBarbershopLogo(session, file);
+      setFailedLogoUrl(null);
+      onProfileUpdated({ ...profile, logoUrl: uploaded.url });
+      setLogoSuccess('Logotipo atualizado na vitrine pública.');
+    } catch (cause) {
+      if (cause instanceof HttpError && cause.status === 401) {
+        onSessionExpired();
+        return;
+      }
+      if (
+        cause instanceof HttpError &&
+        (cause.status === 402 || cause.status === 403)
+      ) {
+        onReloadProfile();
+        await onRefreshBilling();
+      }
+      setLogoError(errorMessage(cause));
+    } finally {
+      setLogoBusy(false);
+    }
+  }
+
+  async function handleRemoveLogo() {
+    if (logoBusy || editBlocked || !profile.logoUrl) return;
+    setLogoBusy(true);
+    setLogoError(null);
+    setLogoSuccess(null);
+
+    try {
+      await deleteBarbershopLogo(session);
+      setFailedLogoUrl(null);
+      onProfileUpdated({ ...profile, logoUrl: null });
+      setLogoSuccess('Logotipo removido da página pública.');
+    } catch (cause) {
+      if (cause instanceof HttpError && cause.status === 401) {
+        onSessionExpired();
+        return;
+      }
+      if (
+        cause instanceof HttpError &&
+        (cause.status === 402 || cause.status === 403)
+      ) {
+        onReloadProfile();
+        await onRefreshBilling();
+      }
+      setLogoError(errorMessage(cause));
+    } finally {
+      setLogoBusy(false);
+    }
   }
 
   async function handleSaveProfile(event: FormEvent<HTMLFormElement>) {
@@ -246,6 +413,51 @@ export function BarbershopDashboardPage({
       return;
     }
 
+    if (
+      !SLOT_INTERVAL_OPTIONS.includes(
+        slotIntervalMinutes as (typeof SLOT_INTERVAL_OPTIONS)[number],
+      )
+    ) {
+      setSaveError(
+        'Escolha um intervalo de horários válido (15, 20, 30 ou 60 minutos).',
+      );
+      return;
+    }
+    const parsedMinNotice = parseBoundedInteger(minNoticeInput, 0, 1440);
+    if (parsedMinNotice === null) {
+      setSaveError(
+        'A antecedência mínima online deve ficar entre 0 e 1.440 minutos.',
+      );
+      return;
+    }
+    const parsedMaxAdvanceDays = parseBoundedInteger(
+      maxAdvanceDaysInput,
+      1,
+      90,
+    );
+    if (parsedMaxAdvanceDays === null) {
+      setSaveError('A janela máxima futura deve ficar entre 1 e 90 dias.');
+      return;
+    }
+    const parsedCancelHours = parseBoundedInteger(
+      cancellationHoursInput,
+      0,
+      72,
+    );
+    if (parsedCancelHours === null) {
+      setSaveError(
+        'O prazo limite para cancelamento deve ficar entre 0 e 72 horas.',
+      );
+      return;
+    }
+    const parsedReminderHours = parseBoundedInteger(reminderHoursInput, 1, 24);
+    if (parsedReminderHours === null) {
+      setSaveError(
+        'A antecedência do lembrete automático deve ficar entre 1 e 24 horas.',
+      );
+      return;
+    }
+
     setSaving(true);
     setSaveError(null);
 
@@ -261,9 +473,15 @@ export function BarbershopDashboardPage({
         neighborhood: cleanNeighborhood || null,
         instagramHandle: cleanInstagram || null,
         accentColor,
+        bookingSlotIntervalMinutes: slotIntervalMinutes,
+        minBookingNoticeMinutes: parsedMinNotice,
+        maxBookingAdvanceDays: parsedMaxAdvanceDays,
+        cancellationDeadlineHours: parsedCancelHours,
+        reminderEnabled,
+        reminderHoursBefore: parsedReminderHours,
       });
       onProfileUpdated(updated);
-      setSaveSuccess('Dados da barbearia e página pública atualizados.');
+      setSaveSuccess('Dados da barbearia e regras de agenda atualizados.');
     } catch (cause) {
       if (cause instanceof HttpError && cause.status === 401) {
         onSessionExpired();
@@ -449,7 +667,10 @@ export function BarbershopDashboardPage({
                 {refreshingBilling ? 'Atualizando…' : 'Atualizar status'}
               </span>
             </button>
-            {!blocked && !cancelledActive && billingStatus.subscription ? (
+            {canManageBilling &&
+            !blocked &&
+            !cancelledActive &&
+            billingStatus.subscription ? (
               <button
                 className={styles.dangerOutlineButton}
                 disabled={billingBusy}
@@ -503,7 +724,12 @@ export function BarbershopDashboardPage({
             </p>
 
             <div className={styles.inlinePaymentActions}>
-              {activePaymentUrl ? (
+              {!canManageBilling ? (
+                <span className={styles.noticeCopy}>
+                  A regularização da assinatura é realizada apenas pela conta do
+                  proprietário da barbearia.
+                </span>
+              ) : activePaymentUrl ? (
                 <a
                   className={styles.primaryLink}
                   href={activePaymentUrl}
@@ -558,7 +784,25 @@ export function BarbershopDashboardPage({
                     } expirou. As alterações cadastrais e novos agendamentos permanecem bloqueados até a confirmação do pagamento da fatura em aberto.`}
             </p>
 
-            {billingStatus.accessState === 'cancelled_expired' ? (
+            {!canManageBilling ? (
+              <div className={styles.inlinePaymentActions}>
+                <span className={styles.noticeCopy}>
+                  Solicite ao proprietário da barbearia a regularização ou
+                  reativação da assinatura.
+                </span>
+                <button
+                  className={styles.secondaryButton}
+                  disabled={refreshingBilling}
+                  onClick={() => void onRefreshBilling()}
+                  type="button"
+                >
+                  <Icon name="refresh" size={16} strokeWidth={1.5} />
+                  <span>
+                    {refreshingBilling ? 'Atualizando…' : 'Atualizar status'}
+                  </span>
+                </button>
+              </div>
+            ) : billingStatus.accessState === 'cancelled_expired' ? (
               <div className={styles.reactivateBar}>
                 <div
                   className={styles.methodToggle}
@@ -660,63 +904,67 @@ export function BarbershopDashboardPage({
             <p className={styles.noticeCopy}>
               A renovação automática foi encerrada. Você mantém acesso completo
               {periodEndText ? ` até ${periodEndText}` : ' até o fim do ciclo pago'}.
-              Para continuar depois dessa data, gere uma nova cobrança no Asaas.
+              {canManageBilling
+                ? ' Para continuar depois dessa data, gere uma nova cobrança no Asaas.'
+                : ' A reativação da assinatura pode ser feita pela conta do proprietário.'}
             </p>
-            <div className={styles.reactivateBar}>
-              <div
-                className={styles.methodToggle}
-                role="radiogroup"
-                aria-label="Forma de pagamento para reativação"
-              >
+            {canManageBilling ? (
+              <div className={styles.reactivateBar}>
+                <div
+                  className={styles.methodToggle}
+                  role="radiogroup"
+                  aria-label="Forma de pagamento para reativação"
+                >
+                  <button
+                    aria-checked={billingMethod === 'PIX'}
+                    className={`${styles.toggleItem} ${
+                      billingMethod === 'PIX' ? styles.toggleItemSelected : ''
+                    }`}
+                    onClick={() => setBillingMethod('PIX')}
+                    role="radio"
+                    type="button"
+                  >
+                    Pix
+                  </button>
+                  <button
+                    aria-checked={billingMethod === 'CREDIT_CARD'}
+                    className={`${styles.toggleItem} ${
+                      billingMethod === 'CREDIT_CARD'
+                        ? styles.toggleItemSelected
+                        : ''
+                    }`}
+                    onClick={() => setBillingMethod('CREDIT_CARD')}
+                    role="radio"
+                    type="button"
+                  >
+                    Cartão de crédito
+                  </button>
+                </div>
+
                 <button
-                  aria-checked={billingMethod === 'PIX'}
-                  className={`${styles.toggleItem} ${
-                    billingMethod === 'PIX' ? styles.toggleItemSelected : ''
-                  }`}
-                  onClick={() => setBillingMethod('PIX')}
-                  role="radio"
+                  className={styles.secondaryButton}
+                  disabled={billingBusy}
+                  onClick={() => void handleGeneratePayment()}
                   type="button"
                 >
-                  Pix
+                  <span>
+                    {billingBusy ? 'Gerando cobrança…' : 'Reativar assinatura'}
+                  </span>
                 </button>
-                <button
-                  aria-checked={billingMethod === 'CREDIT_CARD'}
-                  className={`${styles.toggleItem} ${
-                    billingMethod === 'CREDIT_CARD'
-                      ? styles.toggleItemSelected
-                      : ''
-                  }`}
-                  onClick={() => setBillingMethod('CREDIT_CARD')}
-                  role="radio"
-                  type="button"
-                >
-                  Cartão de crédito
-                </button>
+
+                {activePaymentUrl ? (
+                  <a
+                    className={styles.primaryLink}
+                    href={activePaymentUrl}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                  >
+                    <span>Abrir pagamento no Asaas</span>
+                    <Icon name="externalLink" size={16} strokeWidth={1.5} />
+                  </a>
+                ) : null}
               </div>
-
-              <button
-                className={styles.secondaryButton}
-                disabled={billingBusy}
-                onClick={() => void handleGeneratePayment()}
-                type="button"
-              >
-                <span>
-                  {billingBusy ? 'Gerando cobrança…' : 'Reativar assinatura'}
-                </span>
-              </button>
-
-              {activePaymentUrl ? (
-                <a
-                  className={styles.primaryLink}
-                  href={activePaymentUrl}
-                  rel="noopener noreferrer"
-                  target="_blank"
-                >
-                  <span>Abrir pagamento no Asaas</span>
-                  <Icon name="externalLink" size={16} strokeWidth={1.5} />
-                </a>
-              ) : null}
-            </div>
+            ) : null}
           </div>
         ) : null}
 
@@ -757,6 +1005,79 @@ export function BarbershopDashboardPage({
               <legend className={styles.groupLegend}>
                 Identidade e contato
               </legend>
+
+              <div className={styles.mediaRow}>
+                <div className={styles.mediaThumbWrap}>
+                  {profile.logoUrl && failedLogoUrl !== profile.logoUrl ? (
+                    <img
+                      alt={`Logotipo atual de ${name || profile.name}`}
+                      className={styles.mediaThumbImage}
+                      onError={() => setFailedLogoUrl(profile.logoUrl ?? null)}
+                      src={profile.logoUrl}
+                    />
+                  ) : (
+                    <span className={styles.mediaThumbFallback} aria-hidden="true">
+                      {getInitials(name || profile.name)}
+                    </span>
+                  )}
+                </div>
+
+                <div className={styles.mediaControls}>
+                  <span className={styles.groupFieldLabel}>
+                    Logotipo da barbearia
+                  </span>
+                  <div className={styles.mediaButtons}>
+                    <input
+                      ref={logoInputRef}
+                      accept="image/jpeg,image/png,image/webp"
+                      aria-label="Selecionar logotipo da barbearia"
+                      className={styles.hiddenFileInput}
+                      disabled={saving || editBlocked || logoBusy}
+                      onChange={(event) => void handleLogoFileChange(event)}
+                      type="file"
+                    />
+                    <button
+                      className={styles.secondaryButton}
+                      disabled={saving || editBlocked || logoBusy}
+                      onClick={() => logoInputRef.current?.click()}
+                      type="button"
+                    >
+                      <Icon name="upload" size={15} strokeWidth={1.6} />
+                      <span>
+                        {logoBusy
+                          ? 'Enviando…'
+                          : profile.logoUrl
+                            ? 'Trocar logotipo'
+                            : 'Enviar logotipo'}
+                      </span>
+                    </button>
+                    {profile.logoUrl ? (
+                      <button
+                        className={styles.dangerOutlineButton}
+                        disabled={saving || editBlocked || logoBusy}
+                        onClick={() => void handleRemoveLogo()}
+                        type="button"
+                      >
+                        <Icon name="trash" size={15} strokeWidth={1.6} />
+                        <span>Remover</span>
+                      </button>
+                    ) : null}
+                  </div>
+                  <p className={styles.fieldHint}>
+                    JPG, PNG ou WEBP de até 2 MB. Exibido na vitrine pública.
+                  </p>
+                  {logoError ? (
+                    <p className={styles.mediaError} role="alert">
+                      {logoError}
+                    </p>
+                  ) : null}
+                  {logoSuccess ? (
+                    <p className={styles.mediaSuccess} role="status">
+                      {logoSuccess}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
 
               <div className={styles.field}>
                 <label htmlFor="edit-name">Nome da barbearia</label>
@@ -1013,6 +1334,147 @@ export function BarbershopDashboardPage({
               </div>
             </fieldset>
 
+            <hr className={styles.groupDivider} />
+
+            <fieldset className={styles.fieldGroup}>
+              <legend className={styles.groupLegend}>
+                Regras de agendamento e lembretes
+              </legend>
+
+              <div className={styles.rowTwo}>
+                <div className={styles.field}>
+                  <label htmlFor="edit-slot-interval">
+                    Intervalo entre horários
+                  </label>
+                  <select
+                    id="edit-slot-interval"
+                    name="bookingSlotIntervalMinutes"
+                    value={slotIntervalMinutes}
+                    onChange={(event) => {
+                      setSlotIntervalMinutes(Number(event.target.value));
+                      setSaveSuccess(null);
+                    }}
+                    disabled={saving || editBlocked}
+                  >
+                    {SLOT_INTERVAL_OPTIONS.map((minutes) => (
+                      <option key={minutes} value={minutes}>
+                        A cada {minutes} minutos
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className={styles.field}>
+                  <label htmlFor="edit-min-notice">
+                    Antecedência mínima online (min)
+                  </label>
+                  <input
+                    id="edit-min-notice"
+                    name="minBookingNoticeMinutes"
+                    type="text"
+                    inputMode="numeric"
+                    aria-describedby={noticeHintId}
+                    value={minNoticeInput}
+                    onChange={(event) => {
+                      setMinNoticeInput(event.target.value.replace(/\D/g, ''));
+                      setSaveSuccess(null);
+                    }}
+                    disabled={saving || editBlocked}
+                  />
+                  <p className={styles.fieldHint} id={noticeHintId}>
+                    De 0 a 1.440 min (ex.: 30)
+                  </p>
+                </div>
+              </div>
+
+              <div className={styles.rowTwo}>
+                <div className={styles.field}>
+                  <label htmlFor="edit-max-advance">
+                    Janela máxima futura (dias)
+                  </label>
+                  <input
+                    id="edit-max-advance"
+                    name="maxBookingAdvanceDays"
+                    type="text"
+                    inputMode="numeric"
+                    aria-describedby={advanceHintId}
+                    value={maxAdvanceDaysInput}
+                    onChange={(event) => {
+                      setMaxAdvanceDaysInput(
+                        event.target.value.replace(/\D/g, ''),
+                      );
+                      setSaveSuccess(null);
+                    }}
+                    disabled={saving || editBlocked}
+                  />
+                  <p className={styles.fieldHint} id={advanceHintId}>
+                    De 1 a 90 dias à frente
+                  </p>
+                </div>
+
+                <div className={styles.field}>
+                  <label htmlFor="edit-cancel-deadline">
+                    Prazo limite para cliente cancelar (horas)
+                  </label>
+                  <input
+                    id="edit-cancel-deadline"
+                    name="cancellationDeadlineHours"
+                    type="text"
+                    inputMode="numeric"
+                    aria-describedby={cancelHintId}
+                    value={cancellationHoursInput}
+                    onChange={(event) => {
+                      setCancellationHoursInput(
+                        event.target.value.replace(/\D/g, ''),
+                      );
+                      setSaveSuccess(null);
+                    }}
+                    disabled={saving || editBlocked}
+                  />
+                  <p className={styles.fieldHint} id={cancelHintId}>
+                    De 0 a 72 horas antes do horário
+                  </p>
+                </div>
+              </div>
+
+              <div className={styles.reminderBox}>
+                <label className={styles.checkboxRow} htmlFor="edit-reminder-on">
+                  <input
+                    id="edit-reminder-on"
+                    type="checkbox"
+                    checked={reminderEnabled}
+                    disabled={saving || editBlocked}
+                    onChange={(event) => {
+                      setReminderEnabled(event.target.checked);
+                      setSaveSuccess(null);
+                    }}
+                  />
+                  <span>Enviar lembretes automáticos antes do atendimento</span>
+                </label>
+
+                <div className={styles.reminderHoursField}>
+                  <label htmlFor="edit-reminder-hours">
+                    Antecedência do lembrete (horas)
+                  </label>
+                  <input
+                    id="edit-reminder-hours"
+                    name="reminderHoursBefore"
+                    type="text"
+                    inputMode="numeric"
+                    value={reminderHoursInput}
+                    onChange={(event) => {
+                      setReminderHoursInput(
+                        event.target.value.replace(/\D/g, ''),
+                      );
+                      setSaveSuccess(null);
+                    }}
+                    disabled={saving || editBlocked || !reminderEnabled}
+                  />
+                  <p className={styles.fieldHint}>De 1 a 24 horas antes.</p>
+                </div>
+              </div>
+            </fieldset>
+
             {saveError ? (
               <p className={styles.error} id={formErrorId} role="alert">
                 {saveError}
@@ -1060,6 +1522,7 @@ export function BarbershopDashboardPage({
             neighborhood={neighborhood}
             instagramHandle={instagramHandle}
             accentColor={accentColor}
+            logoUrl={profile.logoUrl}
             savedSlug={profile.slug}
             showPublicActions
             caption="Prévia da página pública"
@@ -1067,7 +1530,7 @@ export function BarbershopDashboardPage({
         </div>
       </div>
 
-      {cancelDialogOpen ? (
+      {canManageBilling && cancelDialogOpen ? (
         <CancelSubscriptionDialog
           periodEndText={periodEndText}
           busy={billingBusy}

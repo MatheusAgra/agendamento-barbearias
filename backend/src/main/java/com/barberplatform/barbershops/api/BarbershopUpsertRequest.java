@@ -12,9 +12,34 @@ public record BarbershopUpsertRequest(
         String addressLine,
         String neighborhood,
         String instagramHandle,
-        String accentColor
+        String accentColor,
+        Integer bookingSlotIntervalMinutes,
+        Integer minBookingNoticeMinutes,
+        Integer maxBookingAdvanceDays,
+        Integer cancellationDeadlineHours,
+        Boolean reminderEnabled,
+        Integer reminderHoursBefore
 ) {
     public BarbershopUpsertRequest(String name, String city, String state, String phone, String slug) {
-        this(name, city, state, phone, slug, null, null, null, null, null);
+        this(name, city, state, phone, slug, null, null, null, null, null, null, null, null, null, null, null);
+    }
+
+    public BarbershopUpsertRequest(
+            String name,
+            String city,
+            String state,
+            String phone,
+            String slug,
+            String description,
+            String addressLine,
+            String neighborhood,
+            String instagramHandle,
+            String accentColor
+    ) {
+        this(
+                name, city, state, phone, slug,
+                description, addressLine, neighborhood, instagramHandle, accentColor,
+                null, null, null, null, null, null
+        );
     }
 }

@@ -117,19 +117,27 @@
   min-width: 0;
 }
 
-.monogram {
+.monogram,
+.logoImage {
   width: 60px;
   height: 60px;
   flex: none;
+  border-radius: 14px;
+  border: 1px solid var(--shop-accent, var(--color-accent));
+  background: var(--color-surface-raised);
+}
+
+.monogram {
   display: grid;
   place-items: center;
-  border-radius: 14px;
-  background: var(--color-surface-raised);
-  border: 1px solid var(--shop-accent, var(--color-accent));
   color: var(--shop-accent, var(--color-accent));
   font-size: 20px;
   font-weight: 600;
   letter-spacing: 0.03em;
+}
+
+.logoImage {
+  object-fit: cover;
 }
 
 .titleBlock {
@@ -224,6 +232,7 @@
   flex-wrap: wrap;
 }
 
+.bookingButton,
 .whatsappButton {
   min-height: 44px;
   display: inline-flex;
@@ -240,10 +249,12 @@
   transition: background-color var(--transition-fast);
 }
 
+.bookingButton:hover,
 .whatsappButton:hover {
   background: var(--shop-accent-hover, var(--color-accent-hover));
 }
 
+.secondaryHeroButton,
 .instagramButton {
   min-height: 44px;
   display: inline-flex;
@@ -263,6 +274,7 @@
     border-color var(--transition-fast);
 }
 
+.secondaryHeroButton:hover,
 .instagramButton:hover {
   background: var(--color-surface-selected);
   border-color: var(--shop-accent, var(--color-accent));
@@ -440,7 +452,7 @@
 .serviceMeta {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 14px;
   flex: none;
   font-variant-numeric: tabular-nums;
 }
@@ -461,6 +473,26 @@
   min-width: 82px;
   text-align: right;
   white-space: nowrap;
+}
+
+.serviceBookButton {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--shop-accent, var(--color-accent));
+  border-radius: var(--radius-control);
+  background: var(--color-surface-raised);
+  color: var(--shop-accent, var(--color-accent));
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.serviceBookButton:hover {
+  background: var(--shop-accent, var(--color-accent));
+  color: var(--shop-on-accent, var(--color-on-accent));
 }
 
 .barbersGrid {
@@ -485,18 +517,26 @@
   gap: 12px;
 }
 
-.barberAvatar {
+.barberAvatar,
+.barberAvatarImage {
   width: 44px;
   height: 44px;
   flex: none;
   border-radius: 50%;
+  border: 1px solid var(--shop-accent, var(--color-accent));
+  background: var(--color-surface-raised);
+}
+
+.barberAvatar {
   display: grid;
   place-items: center;
-  background: var(--color-surface-raised);
-  border: 1px solid var(--shop-accent, var(--color-accent));
   color: var(--shop-accent, var(--color-accent));
   font-size: 14px;
   font-weight: 600;
+}
+
+.barberAvatarImage {
+  object-fit: cover;
 }
 
 .barberHeading {
@@ -712,7 +752,8 @@
     padding: 18px;
   }
 
-  .monogram {
+  .monogram,
+  .logoImage {
     width: 50px;
     height: 50px;
     font-size: 17px;
@@ -723,7 +764,9 @@
     grid-template-columns: 1fr;
   }
 
+  .bookingButton,
   .whatsappButton,
+  .secondaryHeroButton,
   .instagramButton {
     width: 100%;
   }
@@ -741,6 +784,13 @@
   .serviceMeta {
     width: 100%;
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .serviceBookButton {
+    min-height: 44px;
+    margin-left: auto;
   }
 
   .hoursRow {

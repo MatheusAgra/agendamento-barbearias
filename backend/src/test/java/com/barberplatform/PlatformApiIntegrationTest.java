@@ -84,7 +84,7 @@ class PlatformApiIntegrationTest {
     void prepareIsolatedTestSchema() {
         String schema = jdbcTemplate.queryForObject("SELECT current_schema()", String.class);
         assertThat(schema).isEqualTo("backend_test");
-        jdbcTemplate.execute("TRUNCATE TABLE barber_business_hours, barber_services, barbershop_barbers, barbershop_business_hours, barbershop_services, account_action_tokens, platform_audit_logs, platform_settings, invoices, subscriptions, barbershops, monthly_platform_snapshots, daily_platform_snapshots, users");
+        jdbcTemplate.execute("TRUNCATE TABLE notification_deliveries, barber_time_blocks, appointments, barbershop_memberships, barber_business_hours, barber_services, barbershop_barbers, barbershop_business_hours, barbershop_services, media_assets, account_action_tokens, platform_audit_logs, platform_settings, invoices, subscriptions, barbershops, monthly_platform_snapshots, daily_platform_snapshots, users");
         asaasClient.reset();
         insertUser(ADMIN_EMAIL, "Dona da plataforma", AccountRole.PLATFORM_OWNER, ADMIN_PASSWORD);
     }

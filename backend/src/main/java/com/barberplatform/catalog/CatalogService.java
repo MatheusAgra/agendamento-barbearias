@@ -1,8 +1,8 @@
 package com.barberplatform.catalog;
 
+import com.barberplatform.barbershops.BarbershopAccess;
+import com.barberplatform.barbershops.BarbershopAccessResolver;
 import com.barberplatform.barbershops.BarbershopService;
-import com.barberplatform.billing.BillingService;
-import com.barberplatform.billing.api.BillingStatusResponse;
 import com.barberplatform.catalog.api.BarberItemResponse;
 import com.barberplatform.catalog.api.BarberListResponse;
 import com.barberplatform.catalog.api.BarberUpsertRequest;
@@ -12,6 +12,7 @@ import com.barberplatform.catalog.api.BusinessHourDayDto;
 import com.barberplatform.catalog.api.ServiceItemResponse;
 import com.barberplatform.catalog.api.ServiceListResponse;
 import com.barberplatform.catalog.api.ServiceUpsertRequest;
+import com.barberplatform.identity.AccountPrincipal;
 import com.barberplatform.shared.api.ApiException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -32,37 +33,37 @@ public class CatalogService {
     private static final long MAX_PRICE_MINOR = 10_000_000L;
 
     private final CatalogRepository catalogRepository;
-    private final BillingService billingService;
+    private final BarbershopAccessResolver accessResolver;
     private final Clock businessClock;
 
     public CatalogService(
             CatalogRepository catalogRepository,
-            BillingService billingService,
+            BarbershopAccessResolver accessResolver,
             Clock businessClock
     ) {
         this.catalogRepository = catalogRepository;
-        this.billingService = billingService;
+        this.accessResolver = accessResolver;
         this.businessClock = businessClock;
     }
 
     @Transactional(readOnly = true)
-    public ServiceListResponse listServices(UUID ownerUserId) {
-        CatalogRepository.OwnerBarbershopRecord shop = requireOwnerBarbershopForRead(ownerUserId);
-        return new ServiceListResponse(catalogRepository.findServicesByBarbershop(shop.id(), false));
+    public ServiceListResponse listServices(AccountPrincipal principal) {
+        BarbershopAccess access = accessResolver.resolveForRead(principal);
+        return new ServiceListResponse(catalogRepository.findServicesByBarbershop(access.barbershopId(), false));
     }
 
     @Transactional
-    public ServiceItemResponse createService(UUID ownerUserId, ServiceUpsertRequest request) {
-        CatalogRepository.OwnerBarbershopRecord shop = requireOwnerBarbershopForWrite(ownerUserId);
+    public ServiceItemResponse createService(AccountPrincipal principal, ServiceUpsertRequest request) {
+        BarbershopAccess access = accessResolver.resolveForManagementWrite(principal);
         ValidatedServiceData data = validateService(request);
 
         UUID serviceId = UUID.randomUUID();
-        int displayOrder = catalogRepository.nextServiceDisplayOrder(shop.id());
+        int displayOrder = catalogRepository.nextServiceDisplayOrder(access.barbershopId());
         OffsetDateTime now = OffsetDateTime.now(businessClock);
 
         catalogRepository.insertService(
                 serviceId,
-                shop.id(),
+                access.barbershopId(),
                 data.name(),
                 data.description(),
                 data.durationMinutes(),
@@ -84,9 +85,9 @@ public class CatalogService {
     }
 
     @Transactional
-    public ServiceItemResponse updateService(UUID ownerUserId, UUID serviceId, ServiceUpsertRequest request) {
-        CatalogRepository.OwnerBarbershopRecord shop = requireOwnerBarbershopForWrite(ownerUserId);
-        ServiceItemResponse existing = catalogRepository.findServiceByIdAndBarbershopId(shop.id(), serviceId)
+    public ServiceItemResponse updateService(AccountPrincipal principal, UUID serviceId, ServiceUpsertRequest request) {
+        BarbershopAccess access = accessResolver.resolveForManagementWrite(principal);
+        ServiceItemResponse existing = catalogRepository.findServiceByIdAndBarbershopId(access.barbershopId(), serviceId)
                 .orElseThrow(CatalogService::serviceNotFound);
 
         ValidatedServiceData data = validateService(request);
@@ -94,7 +95,7 @@ public class CatalogService {
 
         catalogRepository.updateService(
                 serviceId,
-                shop.id(),
+                access.barbershopId(),
                 data.name(),
                 data.description(),
                 data.durationMinutes(),
@@ -115,20 +116,30 @@ public class CatalogService {
     }
 
     @Transactional
-    public void deleteService(UUID ownerUserId, UUID serviceId) {
-        CatalogRepository.OwnerBarbershopRecord shop = requireOwnerBarbershopForWrite(ownerUserId);
-        int deleted = catalogRepository.deleteService(shop.id(), serviceId);
+    public void deleteService(AccountPrincipal principal, UUID serviceId) {
+        BarbershopAccess access = accessResolver.resolveForManagementWrite(principal);
+        if (catalogRepository.findServiceByIdAndBarbershopId(access.barbershopId(), serviceId).isEmpty()) {
+            throw serviceNotFound();
+        }
+        if (catalogRepository.hasAppointmentsForService(access.barbershopId(), serviceId)) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "SERVICE_HAS_APPOINTMENTS",
+                    "Este serviço possui agendamentos registrados. Desative o serviço em vez de excluí-lo."
+            );
+        }
+        int deleted = catalogRepository.deleteService(access.barbershopId(), serviceId);
         if (deleted == 0) {
             throw serviceNotFound();
         }
     }
 
     @Transactional(readOnly = true)
-    public BarberListResponse listBarbers(UUID ownerUserId) {
-        CatalogRepository.OwnerBarbershopRecord shop = requireOwnerBarbershopForRead(ownerUserId);
-        List<CatalogRepository.BarberRecord> barbers = catalogRepository.findBarbersByBarbershop(shop.id(), false);
-        Map<UUID, List<String>> servicesByBarber = catalogRepository.findBarberServiceIdsByBarbershop(shop.id(), false);
-        Map<UUID, List<BusinessHourDayDto>> hoursByBarber = catalogRepository.findBarberHoursByBarbershop(shop.id());
+    public BarberListResponse listBarbers(AccountPrincipal principal) {
+        BarbershopAccess access = accessResolver.resolveForRead(principal);
+        List<CatalogRepository.BarberRecord> barbers = catalogRepository.findBarbersByBarbershop(access.barbershopId(), false);
+        Map<UUID, List<String>> servicesByBarber = catalogRepository.findBarberServiceIdsByBarbershop(access.barbershopId(), false);
+        Map<UUID, List<BusinessHourDayDto>> hoursByBarber = catalogRepository.findBarberHoursByBarbershop(access.barbershopId());
 
         List<BarberItemResponse> items = barbers.stream()
                 .map(barber -> new BarberItemResponse(
@@ -136,7 +147,7 @@ public class CatalogService {
                         barber.name(),
                         barber.roleTitle(),
                         barber.bio(),
-                        barber.phone(),
+                        access.isManagerOrOwner() ? barber.phone() : null,
                         barber.active(),
                         barber.allServices(),
                         barber.allServices()
@@ -146,7 +157,8 @@ public class CatalogService {
                         barber.usesBarbershopHours()
                                 ? List.of()
                                 : List.copyOf(hoursByBarber.getOrDefault(barber.id(), List.of())),
-                        barber.displayOrder()
+                        barber.displayOrder(),
+                        barber.avatarUrl()
                 ))
                 .toList();
 
@@ -154,17 +166,17 @@ public class CatalogService {
     }
 
     @Transactional
-    public BarberItemResponse createBarber(UUID ownerUserId, BarberUpsertRequest request) {
-        CatalogRepository.OwnerBarbershopRecord shop = requireOwnerBarbershopForWrite(ownerUserId);
-        ValidatedBarberData data = validateBarber(shop.id(), request);
+    public BarberItemResponse createBarber(AccountPrincipal principal, BarberUpsertRequest request) {
+        BarbershopAccess access = accessResolver.resolveForManagementWrite(principal);
+        ValidatedBarberData data = validateBarber(access.barbershopId(), request);
 
         UUID barberId = UUID.randomUUID();
-        int displayOrder = catalogRepository.nextBarberDisplayOrder(shop.id());
+        int displayOrder = catalogRepository.nextBarberDisplayOrder(access.barbershopId());
         OffsetDateTime now = OffsetDateTime.now(businessClock);
 
         catalogRepository.insertBarber(
                 barberId,
-                shop.id(),
+                access.barbershopId(),
                 data.name(),
                 data.roleTitle(),
                 data.bio(),
@@ -176,12 +188,12 @@ public class CatalogService {
                 now
         );
 
-        catalogRepository.replaceBarberServices(shop.id(), barberId, data.serviceIds());
-        catalogRepository.replaceBarberHours(shop.id(), barberId, data.businessHours());
+        catalogRepository.replaceBarberServices(access.barbershopId(), barberId, data.serviceIds());
+        catalogRepository.replaceBarberHours(access.barbershopId(), barberId, data.businessHours());
 
         List<String> persistedServiceIds = data.allServices()
                 ? List.of()
-                : catalogRepository.findBarberServiceIdsForBarber(shop.id(), barberId);
+                : catalogRepository.findBarberServiceIdsForBarber(access.barbershopId(), barberId);
         List<BusinessHourDayDto> persistedHours = data.usesBarbershopHours()
                 ? List.of()
                 : BusinessHoursValidator.toDtos(data.businessHours());
@@ -197,22 +209,23 @@ public class CatalogService {
                 persistedServiceIds,
                 data.usesBarbershopHours(),
                 persistedHours,
-                displayOrder
+                displayOrder,
+                null
         );
     }
 
     @Transactional
-    public BarberItemResponse updateBarber(UUID ownerUserId, UUID barberId, BarberUpsertRequest request) {
-        CatalogRepository.OwnerBarbershopRecord shop = requireOwnerBarbershopForWrite(ownerUserId);
-        CatalogRepository.BarberRecord existing = catalogRepository.findBarberByIdAndBarbershopId(shop.id(), barberId)
+    public BarberItemResponse updateBarber(AccountPrincipal principal, UUID barberId, BarberUpsertRequest request) {
+        BarbershopAccess access = accessResolver.resolveForManagementWrite(principal);
+        CatalogRepository.BarberRecord existing = catalogRepository.findBarberByIdAndBarbershopId(access.barbershopId(), barberId)
                 .orElseThrow(CatalogService::barberNotFound);
 
-        ValidatedBarberData data = validateBarber(shop.id(), request);
+        ValidatedBarberData data = validateBarber(access.barbershopId(), request);
         OffsetDateTime now = OffsetDateTime.now(businessClock);
 
         catalogRepository.updateBarber(
                 barberId,
-                shop.id(),
+                access.barbershopId(),
                 data.name(),
                 data.roleTitle(),
                 data.bio(),
@@ -223,12 +236,12 @@ public class CatalogService {
                 now
         );
 
-        catalogRepository.replaceBarberServices(shop.id(), barberId, data.serviceIds());
-        catalogRepository.replaceBarberHours(shop.id(), barberId, data.businessHours());
+        catalogRepository.replaceBarberServices(access.barbershopId(), barberId, data.serviceIds());
+        catalogRepository.replaceBarberHours(access.barbershopId(), barberId, data.businessHours());
 
         List<String> persistedServiceIds = data.allServices()
                 ? List.of()
-                : catalogRepository.findBarberServiceIdsForBarber(shop.id(), barberId);
+                : catalogRepository.findBarberServiceIdsForBarber(access.barbershopId(), barberId);
         List<BusinessHourDayDto> persistedHours = data.usesBarbershopHours()
                 ? List.of()
                 : BusinessHoursValidator.toDtos(data.businessHours());
@@ -244,23 +257,34 @@ public class CatalogService {
                 persistedServiceIds,
                 data.usesBarbershopHours(),
                 persistedHours,
-                existing.displayOrder()
+                existing.displayOrder(),
+                existing.avatarUrl()
         );
     }
 
     @Transactional
-    public void deleteBarber(UUID ownerUserId, UUID barberId) {
-        CatalogRepository.OwnerBarbershopRecord shop = requireOwnerBarbershopForWrite(ownerUserId);
-        int deleted = catalogRepository.deleteBarber(shop.id(), barberId);
+    public void deleteBarber(AccountPrincipal principal, UUID barberId) {
+        BarbershopAccess access = accessResolver.resolveForManagementWrite(principal);
+        if (catalogRepository.findBarberByIdAndBarbershopId(access.barbershopId(), barberId).isEmpty()) {
+            throw barberNotFound();
+        }
+        if (catalogRepository.hasAppointmentsForBarber(access.barbershopId(), barberId)) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "BARBER_HAS_APPOINTMENTS",
+                    "Este barbeiro possui agendamentos registrados. Desative o cadastro em vez de excluí-lo."
+            );
+        }
+        int deleted = catalogRepository.deleteBarber(access.barbershopId(), barberId);
         if (deleted == 0) {
             throw barberNotFound();
         }
     }
 
     @Transactional(readOnly = true)
-    public BarbershopHoursResponse getHours(UUID ownerUserId) {
-        CatalogRepository.OwnerBarbershopRecord shop = requireOwnerBarbershopForRead(ownerUserId);
-        List<BusinessHourDayDto> saved = catalogRepository.findBarbershopHours(shop.id());
+    public BarbershopHoursResponse getHours(AccountPrincipal principal) {
+        BarbershopAccess access = accessResolver.resolveForRead(principal);
+        List<BusinessHourDayDto> saved = catalogRepository.findBarbershopHours(access.barbershopId());
         if (saved.isEmpty()) {
             return new BarbershopHoursResponse(false, BusinessHoursValidator.defaultSuggestion());
         }
@@ -268,58 +292,13 @@ public class CatalogService {
     }
 
     @Transactional
-    public BarbershopHoursResponse updateHours(UUID ownerUserId, BarbershopHoursUpdateRequest request) {
-        CatalogRepository.OwnerBarbershopRecord shop = requireOwnerBarbershopForWrite(ownerUserId);
+    public BarbershopHoursResponse updateHours(AccountPrincipal principal, BarbershopHoursUpdateRequest request) {
+        BarbershopAccess access = accessResolver.resolveForManagementWrite(principal);
         List<BusinessHoursValidator.ValidatedBusinessHourDay> validated = BusinessHoursValidator.validate(
                 request == null ? null : request.days()
         );
-        catalogRepository.replaceBarbershopHours(shop.id(), validated);
+        catalogRepository.replaceBarbershopHours(access.barbershopId(), validated);
         return new BarbershopHoursResponse(true, BusinessHoursValidator.toDtos(validated));
-    }
-
-    private CatalogRepository.OwnerBarbershopRecord requireOwnerBarbershopForRead(UUID ownerUserId) {
-        return catalogRepository.findOwnerBarbershop(ownerUserId, false)
-                .orElseThrow(() -> new ApiException(
-                        HttpStatus.NOT_FOUND,
-                        "BARBERSHOP_NOT_FOUND",
-                        "Nenhuma barbearia cadastrada para esta conta."
-                ));
-    }
-
-    private CatalogRepository.OwnerBarbershopRecord requireOwnerBarbershopForWrite(UUID ownerUserId) {
-        CatalogRepository.OwnerBarbershopRecord shop = catalogRepository.findOwnerBarbershop(ownerUserId, true)
-                .orElseThrow(() -> new ApiException(
-                        HttpStatus.NOT_FOUND,
-                        "BARBERSHOP_NOT_FOUND",
-                        "Nenhuma barbearia cadastrada para esta conta."
-                ));
-
-        if ("suspended".equals(shop.status())) {
-            throw new ApiException(
-                    HttpStatus.FORBIDDEN,
-                    "BARBERSHOP_SUSPENDED",
-                    "Sua barbearia está suspensa pela plataforma. Entre em contato com o suporte para reativação."
-            );
-        }
-
-        if (!"active".equals(shop.status())) {
-            throw new ApiException(
-                    HttpStatus.FORBIDDEN,
-                    "BARBERSHOP_INACTIVE",
-                    "Sua barbearia não está ativa para alterações."
-            );
-        }
-
-        BillingStatusResponse billingStatus = billingService.status(ownerUserId);
-        if (!billingStatus.accessState().isOperationallyAllowed()) {
-            throw new ApiException(
-                    HttpStatus.FORBIDDEN,
-                    "SUBSCRIPTION_BLOCKED",
-                    "Sua assinatura está bloqueada ou expirada. Regularize a cobrança para editar a barbearia."
-            );
-        }
-
-        return shop;
     }
 
     private ValidatedServiceData validateService(ServiceUpsertRequest request) {

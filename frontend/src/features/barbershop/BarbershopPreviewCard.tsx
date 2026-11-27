@@ -19,6 +19,7 @@ type BarbershopPreviewCardProps = {
   neighborhood?: string;
   instagramHandle?: string;
   accentColor?: AccentColorKey;
+  logoUrl?: string | null;
   savedSlug?: string;
   showPublicActions?: boolean;
   caption?: string;
@@ -35,14 +36,17 @@ export function BarbershopPreviewCard({
   neighborhood,
   instagramHandle,
   accentColor,
+  logoUrl,
   savedSlug,
   showPublicActions = false,
   caption = 'Prévia do endereço público',
 }: BarbershopPreviewCardProps) {
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState<string | null>(null);
+  const [failedLogoUrl, setFailedLogoUrl] = useState<string | null>(null);
 
   const displayName = name.trim() || 'Nome da sua barbearia';
+  const showLogoImage = Boolean(logoUrl) && failedLogoUrl !== logoUrl;
   const displaySlug = slug.trim() || 'sua-barbearia';
   const targetSlug = (savedSlug ?? slug).trim();
   const hasUnsavedSlug = Boolean(
@@ -129,9 +133,18 @@ export function BarbershopPreviewCard({
         </div>
 
         <div className={styles.identityRow}>
-          <span className={styles.monogram} aria-hidden="true">
-            {getInitials(displayName)}
-          </span>
+          {showLogoImage ? (
+            <img
+              alt={`Logotipo de ${displayName}`}
+              className={styles.logoImage}
+              onError={() => setFailedLogoUrl(logoUrl ?? null)}
+              src={logoUrl ?? undefined}
+            />
+          ) : (
+            <span className={styles.monogram} aria-hidden="true">
+              {getInitials(displayName)}
+            </span>
+          )}
           <div className={styles.identity}>
             <h2 className={!name.trim() ? styles.placeholderText : undefined}>
               {displayName}

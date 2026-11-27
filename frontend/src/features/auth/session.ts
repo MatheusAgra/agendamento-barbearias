@@ -4,7 +4,17 @@ import { utf8ByteLength } from './document';
 export type AccountRole =
   | 'PLATFORM_OWNER'
   | 'PLATFORM_MANAGER'
-  | 'BARBERSHOP_OWNER';
+  | 'BARBERSHOP_OWNER'
+  | 'BARBERSHOP_MANAGER'
+  | 'BARBERSHOP_BARBER';
+
+export function isBarbershopStaffRole(role: AccountRole): boolean {
+  return (
+    role === 'BARBERSHOP_OWNER' ||
+    role === 'BARBERSHOP_MANAGER' ||
+    role === 'BARBERSHOP_BARBER'
+  );
+}
 
 export type PasswordLinkPurpose = 'INVITE' | 'PASSWORD_RESET';
 
@@ -26,6 +36,7 @@ export type SessionUser = {
   name: string;
   email: string;
   role: AccountRole;
+  barberId?: string | null;
 };
 
 export type PlatformUser = SessionUser;
@@ -227,4 +238,16 @@ export async function changeOwnPassword(
 
   // Atualiza a sessão para obter o novo token CSRF rotacionado pelo servidor.
   return getSession();
+}
+
+export async function requestPasswordReset(
+  session: Session,
+  email: string,
+): Promise<{ message: string }> {
+  return mutateJson<{ message: string }>('/api/auth/forgot-password', {
+    method: 'POST',
+    body: { email },
+    csrfHeaderName: session.csrfHeaderName,
+    csrfToken: session.csrfToken,
+  });
 }

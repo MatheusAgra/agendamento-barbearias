@@ -99,6 +99,16 @@
   letter-spacing: 0.02em;
 }
 
+.logoImage {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 12px;
+  object-fit: cover;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--preview-accent, var(--color-accent));
+}
+
 .identity {
   display: grid;
   gap: 3px;

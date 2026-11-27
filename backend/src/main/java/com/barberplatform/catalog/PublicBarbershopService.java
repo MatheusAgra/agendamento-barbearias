@@ -1,6 +1,6 @@
 package com.barberplatform.catalog;
 
-import com.barberplatform.billing.BillingService;
+import com.barberplatform.barbershops.BarbershopAccessResolver;
 import com.barberplatform.catalog.api.BusinessHourDayDto;
 import com.barberplatform.catalog.api.PublicBarbershopResponse;
 import com.barberplatform.catalog.api.ServiceItemResponse;
@@ -17,11 +17,14 @@ import java.util.UUID;
 public class PublicBarbershopService {
 
     private final CatalogRepository catalogRepository;
-    private final BillingService billingService;
+    private final BarbershopAccessResolver accessResolver;
 
-    public PublicBarbershopService(CatalogRepository catalogRepository, BillingService billingService) {
+    public PublicBarbershopService(
+            CatalogRepository catalogRepository,
+            BarbershopAccessResolver accessResolver
+    ) {
         this.catalogRepository = catalogRepository;
-        this.billingService = billingService;
+        this.accessResolver = accessResolver;
     }
 
     @Transactional(readOnly = true)
@@ -38,18 +41,7 @@ public class PublicBarbershopService {
                         "Barbearia não encontrada."
                 ));
 
-        if (!"active".equals(shop.status())) {
-            throw unavailable();
-        }
-
-        if (shop.ownerUserId() != null) {
-            boolean allowed = billingService.status(shop.ownerUserId())
-                    .accessState()
-                    .isOperationallyAllowed();
-            if (!allowed) {
-                throw unavailable();
-            }
-        } else if (!catalogRepository.hasActiveSubscriptionForBarbershop(shop.id())) {
+        if (!accessResolver.isOperationallyAvailableForPublic(shop.id(), shop.ownerUserId(), shop.status())) {
             throw unavailable();
         }
 
@@ -76,6 +68,7 @@ public class PublicBarbershopService {
                         barber.name(),
                         barber.roleTitle(),
                         barber.bio(),
+                        barber.avatarUrl(),
                         barber.allServices(),
                         barber.allServices()
                                 ? List.of()
@@ -98,6 +91,11 @@ public class PublicBarbershopService {
                 shop.phone(),
                 shop.instagramHandle(),
                 shop.accentColor(),
+                shop.logoUrl(),
+                shop.bookingSlotIntervalMinutes(),
+                shop.minBookingNoticeMinutes(),
+                shop.maxBookingAdvanceDays(),
+                shop.cancellationDeadlineHours(),
                 hoursConfigured,
                 hoursConfigured ? shopHours : List.of(),
                 services,

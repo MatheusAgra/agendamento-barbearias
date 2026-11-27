@@ -61,6 +61,13 @@ export type BarbershopProfile = {
   neighborhood: string | null;
   instagramHandle: string | null;
   accentColor: AccentColorKey;
+  logoUrl?: string | null;
+  bookingSlotIntervalMinutes: number;
+  minBookingNoticeMinutes: number;
+  maxBookingAdvanceDays: number;
+  cancellationDeadlineHours: number;
+  reminderEnabled: boolean;
+  reminderHoursBefore: number;
   createdAt?: string;
 };
 
@@ -75,6 +82,12 @@ export type BarbershopPayload = {
   neighborhood?: string | null;
   instagramHandle?: string | null;
   accentColor?: AccentColorKey;
+  bookingSlotIntervalMinutes?: number;
+  minBookingNoticeMinutes?: number;
+  maxBookingAdvanceDays?: number;
+  cancellationDeadlineHours?: number;
+  reminderEnabled?: boolean;
+  reminderHoursBefore?: number;
 };
 
 export type DayOfWeek = 1 | 2 | 3 | 4 | 5 | 6 | 7;
@@ -118,6 +131,7 @@ export type BarbershopBarberItem = {
   usesBarbershopHours: boolean;
   businessHours: BusinessHourDay[];
   displayOrder: number;
+  avatarUrl?: string | null;
 };
 
 export type BarbershopBarberPayload = {

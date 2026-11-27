@@ -12,6 +12,13 @@ public record BarbershopResponse(
         String addressLine,
         String neighborhood,
         String instagramHandle,
-        String accentColor
+        String accentColor,
+        String logoUrl,
+        int bookingSlotIntervalMinutes,
+        int minBookingNoticeMinutes,
+        int maxBookingAdvanceDays,
+        int cancellationDeadlineHours,
+        boolean reminderEnabled,
+        int reminderHoursBefore
 ) {
 }

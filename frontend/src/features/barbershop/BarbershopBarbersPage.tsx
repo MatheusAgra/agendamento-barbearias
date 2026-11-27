@@ -3,6 +3,7 @@ import {
   useId,
   useRef,
   useState,
+  type ChangeEvent,
   type FormEvent,
   type RefObject,
 } from 'react';
@@ -33,6 +34,11 @@ import {
   validateWeekHours,
 } from './catalogHelpers';
 import { OwnerLockBanner } from './OwnerLockBanner';
+import {
+  deleteBarberAvatar,
+  uploadBarberAvatar,
+  validateImageFile,
+} from './schedulingApi';
 import styles from './BarbershopBarbersPage.module.css';
 
 type BarbershopBarbersPageProps = {
@@ -89,6 +95,9 @@ export function BarbershopBarbersPage({
   const [revision, setRevision] = useState(0);
 
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+  const [failedAvatarByBarberId, setFailedAvatarByBarberId] = useState<
+    Record<string, string>
+  >({});
   const [formTarget, setFormTarget] = useState<
     { mode: 'create' } | { mode: 'edit'; item: BarbershopBarberItem } | null
   >(null);
@@ -215,9 +224,24 @@ export function BarbershopBarbersPage({
             >
               <div className={styles.cardTop}>
                 <div className={styles.identity}>
-                  <span className={styles.avatar} aria-hidden="true">
-                    {getInitials(barber.name)}
-                  </span>
+                  {barber.avatarUrl &&
+                  failedAvatarByBarberId[barber.id] !== barber.avatarUrl ? (
+                    <img
+                      alt={`Foto de ${barber.name}`}
+                      className={styles.avatarImage}
+                      onError={() =>
+                        setFailedAvatarByBarberId((current) => ({
+                          ...current,
+                          [barber.id]: barber.avatarUrl ?? '',
+                        }))
+                      }
+                      src={barber.avatarUrl}
+                    />
+                  ) : (
+                    <span className={styles.avatar} aria-hidden="true">
+                      {getInitials(barber.name)}
+                    </span>
+                  )}
                   <div className={styles.nameBlock}>
                     <h2>{barber.name}</h2>
                     {barber.roleTitle ? (
@@ -304,7 +328,34 @@ export function BarbershopBarbersPage({
           services={services}
           returnFocusRef={formReturnFocusRef}
           onClose={() => setFormTarget(null)}
-          onSaved={(saved, mode) => {
+          onAvatarUpdated={(barberId, nextAvatarUrl) => {
+            setFailedAvatarByBarberId((current) => {
+              const next = { ...current };
+              delete next[barberId];
+              return next;
+            });
+            setBarbers((current) =>
+              current.map((item) =>
+                item.id === barberId
+                  ? { ...item, avatarUrl: nextAvatarUrl }
+                  : item,
+              ),
+            );
+            setFormTarget((current) =>
+              current && current.mode === 'edit' && current.item.id === barberId
+                ? {
+                    mode: 'edit',
+                    item: { ...current.item, avatarUrl: nextAvatarUrl },
+                  }
+                : current,
+            );
+          }}
+          onSaved={(saved, mode, warningNote) => {
+            setFailedAvatarByBarberId((current) => {
+              const next = { ...current };
+              delete next[saved.id];
+              return next;
+            });
             setBarbers((current) =>
               mode === 'create'
                 ? [...current, saved]
@@ -312,9 +363,10 @@ export function BarbershopBarbersPage({
             );
             setFormTarget(null);
             setActionSuccess(
-              mode === 'create'
-                ? `Barbeiro "${saved.name}" cadastrado.`
-                : `Dados de "${saved.name}" atualizados.`,
+              warningNote ||
+                (mode === 'create'
+                  ? `Barbeiro "${saved.name}" cadastrado.`
+                  : `Dados de "${saved.name}" atualizados.`),
             );
           }}
           onBlockedError={async () => {
@@ -356,7 +408,12 @@ type BarberFormDialogProps = {
   services: BarbershopServiceItem[];
   returnFocusRef: RefObject<HTMLElement | null>;
   onClose: () => void;
-  onSaved: (saved: BarbershopBarberItem, mode: 'create' | 'edit') => void;
+  onAvatarUpdated: (barberId: string, avatarUrl: string | null) => void;
+  onSaved: (
+    saved: BarbershopBarberItem,
+    mode: 'create' | 'edit',
+    warningNote?: string,
+  ) => void;
   onBlockedError: () => Promise<void>;
   onSessionExpired: () => void;
 };
@@ -368,12 +425,14 @@ function BarberFormDialog({
   services,
   returnFocusRef,
   onClose,
+  onAvatarUpdated,
   onSaved,
   onBlockedError,
   onSessionExpired,
 }: BarberFormDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
 
   const [name, setName] = useState(initialBarber?.name ?? '');
   const [roleTitle, setRoleTitle] = useState(initialBarber?.roleTitle ?? '');
@@ -382,6 +441,17 @@ function BarberFormDialog({
     initialBarber?.phone ? formatBrazilPhone(initialBarber.phone) : '',
   );
   const [active, setActive] = useState(initialBarber?.active ?? true);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(
+    initialBarber?.avatarUrl ?? null,
+  );
+  const [pendingAvatarFile, setPendingAvatarFile] = useState<File | null>(null);
+  const [pendingAvatarPreviewUrl, setPendingAvatarPreviewUrl] = useState<
+    string | null
+  >(null);
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+  const [avatarSuccess, setAvatarSuccess] = useState<string | null>(null);
+  const [failedPreviewUrl, setFailedPreviewUrl] = useState<string | null>(null);
   const [allServices, setAllServices] = useState(
     initialBarber?.allServices ?? true,
   );
@@ -422,6 +492,102 @@ function BarberFormDialog({
       returnFocusRef.current?.focus();
     };
   }, [returnFocusRef]);
+
+  useEffect(() => {
+    return () => {
+      if (pendingAvatarPreviewUrl) {
+        URL.revokeObjectURL(pendingAvatarPreviewUrl);
+      }
+    };
+  }, [pendingAvatarPreviewUrl]);
+
+  async function handleAvatarFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || avatarBusy || submitting) return;
+
+    const validationError = validateImageFile(file);
+    if (validationError) {
+      setAvatarError(validationError);
+      setAvatarSuccess(null);
+      return;
+    }
+
+    setAvatarError(null);
+    setAvatarSuccess(null);
+
+    if (mode === 'create' || !initialBarber) {
+      if (pendingAvatarPreviewUrl) {
+        URL.revokeObjectURL(pendingAvatarPreviewUrl);
+      }
+      setPendingAvatarFile(file);
+      setPendingAvatarPreviewUrl(URL.createObjectURL(file));
+      setFailedPreviewUrl(null);
+      return;
+    }
+
+    setAvatarBusy(true);
+    try {
+      const uploaded = await uploadBarberAvatar(session, initialBarber.id, file);
+      setAvatarUrl(uploaded.url);
+      setFailedPreviewUrl(null);
+      onAvatarUpdated(initialBarber.id, uploaded.url);
+      setAvatarSuccess('Foto do barbeiro atualizada.');
+    } catch (cause) {
+      if (cause instanceof HttpError && cause.status === 401) {
+        onSessionExpired();
+        return;
+      }
+      if (
+        cause instanceof HttpError &&
+        (cause.status === 402 || cause.status === 403)
+      ) {
+        await onBlockedError();
+      }
+      setAvatarError(errorMessage(cause));
+    } finally {
+      setAvatarBusy(false);
+    }
+  }
+
+  async function handleRemoveAvatar() {
+    if (avatarBusy || submitting) return;
+    setAvatarError(null);
+    setAvatarSuccess(null);
+
+    if (mode === 'create' || !initialBarber) {
+      if (pendingAvatarPreviewUrl) {
+        URL.revokeObjectURL(pendingAvatarPreviewUrl);
+      }
+      setPendingAvatarFile(null);
+      setPendingAvatarPreviewUrl(null);
+      return;
+    }
+
+    if (!avatarUrl) return;
+    setAvatarBusy(true);
+    try {
+      await deleteBarberAvatar(session, initialBarber.id);
+      setAvatarUrl(null);
+      setFailedPreviewUrl(null);
+      onAvatarUpdated(initialBarber.id, null);
+      setAvatarSuccess('Foto removida.');
+    } catch (cause) {
+      if (cause instanceof HttpError && cause.status === 401) {
+        onSessionExpired();
+        return;
+      }
+      if (
+        cause instanceof HttpError &&
+        (cause.status === 402 || cause.status === 403)
+      ) {
+        await onBlockedError();
+      }
+      setAvatarError(errorMessage(cause));
+    } finally {
+      setAvatarBusy(false);
+    }
+  }
 
   function toggleServiceId(serviceId: string) {
     setSelectedServiceIds((current) =>
@@ -510,7 +676,33 @@ function BarberFormDialog({
         mode === 'create'
           ? await createBarbershopBarber(session, payload)
           : await updateBarbershopBarber(session, initialBarber!.id, payload);
-      onSaved(saved, mode);
+
+      if (mode === 'create' && pendingAvatarFile) {
+        try {
+          const uploaded = await uploadBarberAvatar(
+            session,
+            saved.id,
+            pendingAvatarFile,
+          );
+          onSaved({ ...saved, avatarUrl: uploaded.url }, mode);
+        } catch (uploadCause) {
+          if (uploadCause instanceof HttpError && uploadCause.status === 401) {
+            onSessionExpired();
+            return;
+          }
+          onSaved(
+            saved,
+            mode,
+            `Barbeiro "${saved.name}" cadastrado, mas não foi possível enviar a foto agora (${errorMessage(uploadCause)}).`,
+          );
+        }
+        return;
+      }
+
+      onSaved(
+        mode === 'edit' ? { ...saved, avatarUrl } : saved,
+        mode,
+      );
     } catch (cause) {
       if (cause instanceof HttpError && cause.status === 401) {
         onSessionExpired();
@@ -574,6 +766,81 @@ function BarberFormDialog({
         onSubmit={(event) => void handleSubmit(event)}
         aria-describedby={error ? errorId : undefined}
       >
+        <div className={styles.avatarUploadRow}>
+          <div className={styles.dialogAvatarWrap}>
+            {(pendingAvatarPreviewUrl ?? avatarUrl) &&
+            failedPreviewUrl !== (pendingAvatarPreviewUrl ?? avatarUrl) ? (
+              <img
+                alt={`Prévia da foto de ${name || 'barbeiro'}`}
+                className={styles.dialogAvatarImage}
+                onError={() =>
+                  setFailedPreviewUrl(pendingAvatarPreviewUrl ?? avatarUrl)
+                }
+                src={pendingAvatarPreviewUrl ?? avatarUrl ?? undefined}
+              />
+            ) : (
+              <span className={styles.dialogAvatarFallback} aria-hidden="true">
+                {getInitials(name || 'B')}
+              </span>
+            )}
+          </div>
+
+          <div className={styles.avatarUploadControls}>
+            <span className={styles.avatarUploadLabel}>Foto do profissional</span>
+            <div className={styles.avatarUploadButtons}>
+              <input
+                ref={avatarInputRef}
+                accept="image/jpeg,image/png,image/webp"
+                aria-label="Selecionar foto do barbeiro"
+                className={styles.hiddenFileInput}
+                disabled={submitting || avatarBusy}
+                onChange={(event) => void handleAvatarFileChange(event)}
+                type="file"
+              />
+              <button
+                className={styles.secondaryButton}
+                disabled={submitting || avatarBusy}
+                onClick={() => avatarInputRef.current?.click()}
+                type="button"
+              >
+                <Icon name="upload" size={15} strokeWidth={1.6} />
+                <span>
+                  {avatarBusy
+                    ? 'Enviando…'
+                    : pendingAvatarPreviewUrl || avatarUrl
+                      ? 'Trocar foto'
+                      : 'Enviar foto'}
+                </span>
+              </button>
+              {pendingAvatarPreviewUrl || avatarUrl ? (
+                <button
+                  className={styles.dangerOutlineButton}
+                  disabled={submitting || avatarBusy}
+                  onClick={() => void handleRemoveAvatar()}
+                  type="button"
+                >
+                  <Icon name="trash" size={15} strokeWidth={1.6} />
+                  <span>Remover foto</span>
+                </button>
+              ) : null}
+            </div>
+            <p className={styles.fieldHint}>
+              JPG, PNG ou WEBP de até 2 MB. Exibida na vitrine e na escolha de
+              horário.
+            </p>
+            {avatarError ? (
+              <p className={styles.avatarError} role="alert">
+                {avatarError}
+              </p>
+            ) : null}
+            {avatarSuccess ? (
+              <p className={styles.avatarSuccess} role="status">
+                {avatarSuccess}
+              </p>
+            ) : null}
+          </div>
+        </div>
+
         <div className={styles.rowTwo}>
           <div className={styles.field}>
             <label htmlFor="barber-name">Nome completo</label>
