@@ -1,0 +1,804 @@
+.page {
+  min-height: 100dvh;
+  background: var(--color-background);
+  color: var(--color-text);
+  padding: 32px 24px 48px;
+}
+
+.container {
+  max-width: 960px;
+  margin: 0 auto;
+  display: grid;
+  gap: 24px;
+}
+
+.statePage {
+  min-height: 100dvh;
+  background: var(--color-background);
+  color: var(--color-text);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.stateContainer {
+  width: 100%;
+  max-width: 560px;
+}
+
+.statusCard {
+  width: 100%;
+  max-width: 480px;
+  padding: 32px 24px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.statusIcon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+}
+
+.statusCard h1 {
+  margin: 4px 0 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.statusCard p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.monoInline {
+  font-family: var(--font-family-mono);
+  font-size: 13px;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.retryButton {
+  margin-top: 8px;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.retryButton:hover {
+  border-color: var(--color-accent);
+  background: var(--color-surface-selected);
+}
+
+.heroCard {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-top: 3px solid var(--shop-accent, var(--color-accent));
+  border-radius: 16px;
+  padding: 28px;
+  display: grid;
+  gap: 20px;
+}
+
+.heroTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.heroIdentity {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.monogram,
+.logoImage {
+  width: 60px;
+  height: 60px;
+  flex: none;
+  border-radius: 14px;
+  border: 1px solid var(--shop-accent, var(--color-accent));
+  background: var(--color-surface-raised);
+}
+
+.monogram {
+  display: grid;
+  place-items: center;
+  color: var(--shop-accent, var(--color-accent));
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.logoImage {
+  object-fit: cover;
+}
+
+.titleBlock {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.locationLine {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.locationLine svg {
+  flex: none;
+  color: var(--shop-accent, var(--color-accent));
+}
+
+.titleBlock h1 {
+  margin: 0;
+  font-size: clamp(24px, 3.4vw, 34px);
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+
+.livePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-background);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.liveDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.livePillOpen {
+  border-color: rgb(142 230 168 / 40%);
+  color: var(--color-text);
+}
+
+.livePillOpen .liveDot {
+  background: var(--color-success);
+}
+
+.livePillBreak {
+  border-color: rgb(245 207 112 / 40%);
+  color: var(--color-text);
+}
+
+.livePillBreak .liveDot {
+  background: var(--color-warning);
+}
+
+.livePillClosed {
+  color: var(--color-text-secondary);
+}
+
+.livePillClosed .liveDot {
+  background: var(--color-text-muted);
+}
+
+.description {
+  margin: 0;
+  max-width: 66ch;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.heroActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.bookingButton,
+.whatsappButton {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 20px;
+  border-radius: var(--radius-control);
+  background: var(--shop-accent, var(--color-accent));
+  color: var(--shop-on-accent, var(--color-on-accent));
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color var(--transition-fast);
+}
+
+.bookingButton:hover,
+.whatsappButton:hover {
+  background: var(--shop-accent-hover, var(--color-accent-hover));
+}
+
+.secondaryHeroButton,
+.instagramButton {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.secondaryHeroButton:hover,
+.instagramButton:hover {
+  background: var(--color-surface-selected);
+  border-color: var(--shop-accent, var(--color-accent));
+}
+
+.instagramHandle {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.sectionPlain {
+  display: grid;
+  gap: 16px;
+}
+
+.sectionCard {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  padding: 24px;
+  display: grid;
+  gap: 18px;
+  align-content: start;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.sectionHeader h2 {
+  margin: 0 0 2px;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.sectionSub {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.countLabel {
+  font-size: 13px;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.filterBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.filterPill {
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-background);
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.filterPill:hover {
+  border-color: var(--color-control-border);
+  color: var(--color-text);
+}
+
+.filterPillActive {
+  border-color: var(--shop-accent, var(--color-accent));
+  background: var(--shop-accent, var(--color-accent));
+  color: var(--shop-on-accent, var(--color-on-accent));
+  font-weight: 600;
+}
+
+.filterPillActive:hover {
+  background: var(--shop-accent-hover, var(--color-accent-hover));
+  color: var(--shop-on-accent, var(--color-on-accent));
+}
+
+.emptyNote {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.emptyFiltered {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 16px;
+  border-radius: var(--radius-control);
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+}
+
+.emptyFiltered p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
+.clearFilterButton {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.servicesList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.serviceRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  padding: 16px 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.serviceRow:first-child {
+  border-top: 0;
+  padding-top: 4px;
+}
+
+.serviceRow:last-child {
+  padding-bottom: 4px;
+}
+
+.serviceInfo {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.serviceInfo h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.serviceInfo p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.serviceMeta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.serviceDuration {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.servicePrice {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text);
+  min-width: 82px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.serviceBookButton {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--shop-accent, var(--color-accent));
+  border-radius: var(--radius-control);
+  background: var(--color-surface-raised);
+  color: var(--shop-accent, var(--color-accent));
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.serviceBookButton:hover {
+  background: var(--shop-accent, var(--color-accent));
+  color: var(--shop-on-accent, var(--color-on-accent));
+}
+
+.barbersGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.barberCard {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  padding: 20px;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+.barberTop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.barberAvatar,
+.barberAvatarImage {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid var(--shop-accent, var(--color-accent));
+  background: var(--color-surface-raised);
+}
+
+.barberAvatar {
+  display: grid;
+  place-items: center;
+  color: var(--shop-accent, var(--color-accent));
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.barberAvatarImage {
+  object-fit: cover;
+}
+
+.barberHeading {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.barberHeading h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.barberRole {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.barberBio {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.barberMeta {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+  display: grid;
+  gap: 8px;
+}
+
+.barberMeta div {
+  display: grid;
+  gap: 2px;
+}
+
+.barberMeta dt {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.barberMeta dd {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.infoGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.infoHeading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.infoHeading svg {
+  color: var(--shop-accent, var(--color-accent));
+  flex: none;
+}
+
+.infoHeading h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.hoursList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.hoursRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: var(--radius-control);
+  border-left: 2px solid transparent;
+  font-size: 13px;
+}
+
+.hoursRowToday {
+  background: var(--color-surface-raised);
+  border-left-color: var(--shop-accent, var(--color-accent));
+}
+
+.hoursDay {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.todayTag {
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--shop-accent, var(--color-accent));
+  color: var(--shop-on-accent, var(--color-on-accent));
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.hoursValue {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+  text-align: right;
+}
+
+.hoursValueClosed {
+  color: var(--color-text-muted);
+}
+
+.contactList {
+  margin: 0;
+  display: grid;
+  gap: 16px;
+}
+
+.contactItem {
+  display: grid;
+  gap: 4px;
+}
+
+.contactItem dt {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.contactItem dd {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-text);
+}
+
+.addressLine {
+  display: block;
+}
+
+.contactLinks {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+.inlineLink {
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}
+
+.inlineLink:hover {
+  text-decoration: underline;
+}
+
+.inlineAccentLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--shop-accent, var(--color-accent));
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.inlineAccentLink:hover {
+  text-decoration: underline;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-top: 8px;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 780px) {
+  .barbersGrid,
+  .infoGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .page {
+    padding: 20px 16px 36px;
+  }
+
+  .heroCard,
+  .sectionCard,
+  .barberCard {
+    padding: 18px;
+  }
+
+  .monogram,
+  .logoImage {
+    width: 50px;
+    height: 50px;
+    font-size: 17px;
+  }
+
+  .heroActions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .bookingButton,
+  .whatsappButton,
+  .secondaryHeroButton,
+  .instagramButton {
+    width: 100%;
+  }
+
+  .filterPill {
+    min-height: 44px;
+  }
+
+  .serviceRow {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .serviceMeta {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .serviceBookButton {
+    min-height: 44px;
+    margin-left: auto;
+  }
+
+  .hoursRow {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .hoursValue {
+    text-align: left;
+  }
+}

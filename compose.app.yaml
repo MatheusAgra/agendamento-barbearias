@@ -1,0 +1,35 @@
+# Complemento opcional para executar o servidor local depois de gerar o JAR.
+services:
+  backend:
+    image: maven:3.9.12-eclipse-temurin-21
+    working_dir: /app
+    command:
+      [
+        'sh',
+        '-c',
+        'cp /build/target/backend-0.0.0-SNAPSHOT.jar /tmp/backend.jar && exec java -jar /tmp/backend.jar',
+      ]
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      SERVER_ADDRESS: 0.0.0.0
+      DB_URL: jdbc:postgresql://database:5432/${POSTGRES_DB:?Defina POSTGRES_DB}
+      DB_USERNAME: ${POSTGRES_USER:?Defina POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD}
+      BILLING_ENABLED: ${BILLING_ENABLED:-false}
+      BILLING_PLAN_NAME: ${BILLING_PLAN_NAME:-}
+      BILLING_PLAN_AMOUNT_MINOR: ${BILLING_PLAN_AMOUNT_MINOR:-0}
+      ASAAS_BASE_URL: ${ASAAS_BASE_URL:-}
+      ASAAS_API_KEY: ${ASAAS_API_KEY:-}
+      ASAAS_WEBHOOK_TOKEN: ${ASAAS_WEBHOOK_TOKEN:-}
+    ports:
+      - '127.0.0.1:8080:8080'
+    volumes:
+      - type: bind
+        source: ./backend
+        target: /build
+        read_only: true
+        bind:
+          create_host_path: false
+    depends_on:
+      database:
+        condition: service_healthy

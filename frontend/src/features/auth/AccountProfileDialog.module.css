@@ -1,0 +1,266 @@
+.dialog {
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  margin: auto;
+  overflow-y: auto;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 24px 80px #0008;
+}
+
+.dialog::backdrop {
+  background: #000a;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--color-border);
+  padding: 22px 24px;
+}
+
+.header p {
+  margin: 0 0 3px;
+  color: var(--color-text-muted);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.header h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+}
+
+.closeButton {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  font-size: 26px;
+  line-height: 1;
+}
+
+.closeButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.fields {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 8px 24px;
+}
+
+.fields div {
+  display: grid;
+  gap: 5px;
+  border-bottom: 1px solid var(--color-border);
+  padding: 14px 0;
+}
+
+.fields div:last-child {
+  border-bottom: 0;
+}
+
+.fields dt {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.fields dd {
+  overflow-wrap: anywhere;
+  margin: 0;
+  color: var(--color-text);
+  font-size: 14px;
+}
+
+.passwordSection {
+  display: grid;
+  gap: 14px;
+  border-top: 1px solid var(--color-border);
+  padding: 18px 24px 20px;
+}
+
+.passwordSection h3 {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.passwordForm {
+  display: grid;
+  gap: 14px;
+}
+
+.passwordField {
+  display: grid;
+  gap: 6px;
+}
+
+.passwordLabelRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.passwordField label {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.byteCounter {
+  color: var(--color-text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.byteCounterWarn {
+  color: var(--color-warning);
+}
+
+.passwordInputWrap {
+  position: relative;
+}
+
+.passwordInputWrap input {
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: var(--color-background);
+  padding: 8px 80px 8px 12px;
+  color: var(--color-text);
+  font-size: 13px;
+}
+
+.passwordInputWrap input::placeholder {
+  color: var(--color-text-muted);
+}
+
+.togglePasswordButton {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  min-height: 34px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  padding: 0 10px;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.togglePasswordButton:hover:not(:disabled) {
+  color: var(--color-text);
+}
+
+.passwordHint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.passwordError {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid rgb(255 155 168 / 38%);
+  border-radius: var(--radius-control);
+  background: rgb(255 155 168 / 9%);
+  color: var(--color-danger);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.passwordSuccess {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid rgb(142 230 168 / 38%);
+  border-radius: var(--radius-control);
+  background: rgb(142 230 168 / 9%);
+  color: var(--color-success);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.passwordSuccess svg {
+  flex: none;
+}
+
+.passwordActions {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.passwordSubmitButton {
+  min-height: 40px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--color-accent);
+  padding: 0 16px;
+  color: var(--color-on-accent);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background-color var(--transition-fast);
+}
+
+.passwordSubmitButton:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+}
+
+.passwordSubmitButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 14px;
+  border-top: 1px solid var(--color-border);
+  padding: 16px 24px;
+}
+
+.footerClose {
+  min-height: 40px;
+  border: 1px solid var(--color-control-border);
+  border-radius: 8px;
+  background: var(--color-surface-raised);
+  padding: 0 18px;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+@media (max-width: 520px) {
+  .header,
+  .fields,
+  .passwordSection,
+  .footer {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+
+  .passwordSubmitButton,
+  .footerClose {
+    min-height: 44px;
+  }
+}

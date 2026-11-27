@@ -1,8 +1,6 @@
 spring:
   application:
     name: barber-platform
-  profiles:
-    default: local
   datasource:
     url: ${DB_URL}
     username: ${DB_USERNAME}
@@ -12,10 +10,24 @@ spring:
     locations: classpath:db/migration
     clean-disabled: true
     validate-migration-naming: true
+  servlet:
+    multipart:
+      max-file-size: 3MB
+      max-request-size: 4MB
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${MAIL_SMTP_AUTH:true}
+          starttls:
+            enable: ${MAIL_SMTP_STARTTLS:true}
   mvc:
     problemdetails:
       enabled: true
-
 server:
   address: ${SERVER_ADDRESS:127.0.0.1}
   port: ${SERVER_PORT:8080}
@@ -23,7 +35,32 @@ server:
     include-message: never
     include-stacktrace: never
     include-binding-errors: never
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        http-only: true
+        secure: ${SESSION_COOKIE_SECURE:true}
+        same-site: lax
 
 logging:
   level:
     root: INFO
+
+app:
+  business-time-zone: America/Sao_Paulo
+  public-base-url: ${APP_PUBLIC_BASE_URL:http://127.0.0.1:5173}
+  provision-platform-user: false
+  billing:
+    enabled: ${BILLING_ENABLED:false}
+    plan-name: ${BILLING_PLAN_NAME:}
+    plan-amount-minor: ${BILLING_PLAN_AMOUNT_MINOR:0}
+  asaas:
+    base-url: ${ASAAS_BASE_URL:}
+    api-key: ${ASAAS_API_KEY:}
+    webhook-token: ${ASAAS_WEBHOOK_TOKEN:}
+  notifications:
+    email-enabled: ${NOTIFICATIONS_EMAIL_ENABLED:false}
+    from-address: ${NOTIFICATIONS_FROM_ADDRESS:no-reply@barberplatform.local}
+    whatsapp-webhook-url: ${WHATSAPP_WEBHOOK_URL:}
+    whatsapp-webhook-token: ${WHATSAPP_WEBHOOK_TOKEN:}

@@ -1,6 +1,6 @@
 # Organização preparada
 
-Estado: somente preparação, sem aplicação implementada. A escolha dos diretórios é reversível e não resolve decisões de produto.
+Estado atualizado em 11/11/2026: primeiro incremento administrativo implementado em `identity` e `platform`, com entrada por sessão e consultas ao banco. A organização original abaixo permanece como mapa; áreas públicas, cadastro, catálogo, agenda e pagamento seguem sem implementação de funcionalidades.
 
 ## Visão geral
 
@@ -86,7 +86,7 @@ Referência: [restrições para intervalos no PostgreSQL](https://www.postgresql
 | Flyway (controle das alterações do banco) | Preparar alterações versionadas sem criar tabelas prematuramente |
 | Spring Security (ferramentas de proteção de acesso) | Dependência preparada; regras e identificação ainda precisam ser implementadas |
 | Portas locais 5173, 8080 e 5432 | Convenções de desenvolvimento, ajustáveis; serviços configurados para a própria máquina |
-| CSS Modules (estilos limitados ao componente) | Preparado pelo Vite; não há padrões de cor, fontes ou aparência escolhidos |
+| CSS Modules (estilos limitados ao componente) | Estilos próprios implementados, seguindo a direção visual descrita em `docs/design-system.md` |
 | Documento vazio na interface | Permitir verificar a construção sem implementar telas ou montar a aplicação |
 | Servidor sem classe inicial | Respeitar o escopo de preparação; a geração executável fica desativada até a implementação |
 | OpenSpec instalado no projeto | Versão reproduzível para a equipe, sem substituir a instalação global |
@@ -102,3 +102,15 @@ O pacote `com.barberplatform` e os identificadores dos arquivos de dependências
 5. Implementar a interface correspondente e verificar o caminho completo.
 
 Hospedagem, publicação, provedor de acesso, provedor de pagamentos e ferramentas adicionais não foram escolhidos.
+
+## Planejamento posterior da interface
+
+Em 11/11/2026, o usuário solicitou o planejamento do painel da plataforma e aprovou sua direção visual. O [plano da interface](platform-admin-plan.md) detalha a primeira página e o [sistema de design](design-system.md) define a estética compartilhada. A organização por funcionalidades acima permanece; o planejamento não implementa páginas, acesso ou regras de negócio. O responsável pelo servidor completará as definições em [platform-admin-integration.md](platform-admin-integration.md).
+
+## Primeiro incremento implementado posteriormente
+
+O novo pedido autorizou interface e servidor juntos, com trabalho por funcionalidade. `identity` agora identifica a conta por sessão protegida e `platform` oferece consultas administrativas agregadas, com alcance global confirmado para os donos e gerentes. O acesso de contas de barbearia a essas consultas é recusado.
+
+O repositório de leitura de `platform` consulta explicitamente os dados cadastrais, assinaturas e cobranças para compor os resumos e listas. Esta responsabilidade é somente de consulta; não define nem executa mudanças comerciais dos outros módulos. A regra de impedir cobrança associada à assinatura de outra barbearia é aplicada também no banco.
+
+As declarações anteriores sobre inicialização futura descrevem a preparação original. A inicialização, os estilos e a entrada administrativa agora existem. Cadastro de barbearia, confirmação de pagamento, agenda e páginas públicas continuam futuros. O guia executável da primeira entrega é [platform-overview.md](platform-overview.md).

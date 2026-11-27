@@ -7,6 +7,16 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react()],
     server: {
+      fs: {
+        deny: [
+          '.env',
+          '.env.*',
+          '**/*.env',
+          '**/*.{crt,pem,key,p12,jks}',
+          '**/.git/**',
+          '**/.local/**',
+        ],
+      },
       host: '127.0.0.1',
       port: 5173,
       strictPort: true,

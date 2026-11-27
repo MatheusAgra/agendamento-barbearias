@@ -1,0 +1,1027 @@
+.bookingSection {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  padding: 24px;
+  display: grid;
+  gap: 22px;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.sectionHeader h2 {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.sectionSub {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.modeSwitch {
+  display: inline-flex;
+  padding: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-background);
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.modeTab {
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.modeTab:hover:not(:disabled) {
+  color: var(--color-text);
+}
+
+.modeTab:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.modeTabActive {
+  background: var(--shop-accent, var(--color-accent));
+  color: var(--shop-on-accent, var(--color-on-accent));
+  font-weight: 600;
+}
+
+.modeTabActive:hover:not(:disabled) {
+  color: var(--shop-on-accent, var(--color-on-accent));
+}
+
+.unavailableBox {
+  padding: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-background);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.unavailableBox p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
+.bookingFlow {
+  display: grid;
+  gap: 24px;
+}
+
+.stepBlock {
+  display: grid;
+  gap: 14px;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-border);
+}
+
+.stepBlock:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.stepTitleRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.stepBadge {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--shop-accent, var(--color-accent));
+  color: var(--shop-accent, var(--color-accent));
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.stepTitleRow h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.stepTitleRow p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.serviceChoiceGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.choiceCard {
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-background);
+  color: var(--color-text);
+  text-align: left;
+  display: grid;
+  gap: 6px;
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.choiceCard:hover {
+  border-color: var(--color-control-border);
+  background: var(--color-surface-raised);
+}
+
+.choiceCardActive {
+  border-color: var(--shop-accent, var(--color-accent));
+  background: var(--color-surface-selected);
+}
+
+.choiceTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.choiceTitle {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.choicePrice {
+  flex: none;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--shop-accent, var(--color-accent));
+}
+
+.choiceMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.barberChoiceGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.barberChoice {
+  width: 100%;
+  min-height: 62px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-background);
+  color: var(--color-text);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.barberChoice:hover {
+  border-color: var(--color-control-border);
+  background: var(--color-surface-raised);
+}
+
+.barberChoiceActive {
+  border-color: var(--shop-accent, var(--color-accent));
+  background: var(--color-surface-selected);
+}
+
+.anyAvatar,
+.barberChoiceInitials,
+.barberChoiceAvatarImg {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 50%;
+}
+
+.anyAvatar,
+.barberChoiceInitials {
+  display: grid;
+  place-items: center;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  color: var(--shop-accent, var(--color-accent));
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.barberChoiceActive .anyAvatar,
+.barberChoiceActive .barberChoiceInitials {
+  border-color: var(--shop-accent, var(--color-accent));
+}
+
+.barberChoiceAvatarImg {
+  object-fit: cover;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-raised);
+}
+
+.barberChoiceText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.barberChoiceText strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.barberChoiceText small {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.dateControls {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.dateStrip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  flex: 1 1 500px;
+  min-width: 0;
+}
+
+.dateButton {
+  min-height: 62px;
+  padding: 8px 6px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-background);
+  color: var(--color-text);
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.dateButton:hover {
+  border-color: var(--color-control-border);
+  background: var(--color-surface-raised);
+}
+
+.dateButtonClosed {
+  opacity: 0.72;
+}
+
+.dateButtonActive {
+  border-color: var(--shop-accent, var(--color-accent));
+  background: var(--shop-accent, var(--color-accent));
+  color: var(--shop-on-accent, var(--color-on-accent));
+  opacity: 1;
+}
+
+.dateButtonActive:hover {
+  background: var(--shop-accent-hover, var(--color-accent-hover));
+}
+
+.dateWeekday {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.dateNumber {
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.dateClosedNote {
+  font-size: 10px;
+  color: var(--color-text-muted);
+}
+
+.dateButtonActive .dateClosedNote {
+  color: var(--shop-on-accent, var(--color-on-accent));
+}
+
+.dateInputWrap {
+  display: grid;
+  gap: 6px;
+  flex: 0 0 176px;
+}
+
+.dateInputWrap label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.dateInputWrap input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: var(--color-background);
+  color: var(--color-text);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.slotsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 8px;
+}
+
+.slotButton {
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-background);
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.slotButton:hover {
+  border-color: var(--shop-accent, var(--color-accent));
+  background: var(--color-surface-raised);
+}
+
+.slotButtonActive {
+  border-color: var(--shop-accent, var(--color-accent));
+  background: var(--shop-accent, var(--color-accent));
+  color: var(--shop-on-accent, var(--color-on-accent));
+  font-weight: 600;
+}
+
+.slotButtonActive:hover {
+  background: var(--shop-accent-hover, var(--color-accent-hover));
+  color: var(--shop-on-accent, var(--color-on-accent));
+}
+
+.emptyBox,
+.pendingHint {
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-background);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.emptyBox p {
+  margin: 0;
+}
+
+.customerForm {
+  display: grid;
+  gap: 16px;
+}
+
+.selectionSummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--shop-accent, var(--color-accent));
+  border-radius: var(--radius-control);
+  background: var(--color-background);
+}
+
+.selectionSummary div {
+  display: grid;
+  gap: 2px;
+}
+
+.selectionSummary span {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.selectionSummary strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+
+.fieldFull {
+  grid-column: 1 / -1;
+}
+
+.field label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.field input,
+.field textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: var(--color-background);
+  color: var(--color-text);
+  font-size: 14px;
+}
+
+.field textarea {
+  min-height: 76px;
+  resize: vertical;
+}
+
+.field input::placeholder,
+.field textarea::placeholder {
+  color: var(--color-text-muted);
+}
+
+.errorBanner {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid rgb(255 155 168 / 42%);
+  border-radius: var(--radius-control);
+  background: rgb(255 155 168 / 10%);
+  color: var(--color-danger);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.formFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.policyNote {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.submitButton {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--shop-accent, var(--color-accent));
+  color: var(--shop-on-accent, var(--color-on-accent));
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.submitButton:hover:not(:disabled) {
+  background: var(--shop-accent-hover, var(--color-accent-hover));
+}
+
+.submitButton:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.managePanel {
+  display: grid;
+  gap: 18px;
+}
+
+.appointmentCard {
+  display: grid;
+  gap: 18px;
+  padding: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-background);
+}
+
+.appointmentCardHeader {
+  display: grid;
+  gap: 12px;
+}
+
+.appointmentCardHeader:focus {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.statusGroup {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.statusBadge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 3px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.statusConfirmed {
+  border-color: rgb(142 230 168 / 42%);
+  background: rgb(142 230 168 / 10%);
+  color: var(--color-success);
+}
+
+.statusCompleted {
+  border-color: rgb(165 184 255 / 42%);
+  background: rgb(165 184 255 / 12%);
+  color: var(--color-accent);
+}
+
+.statusCancelled {
+  border-color: rgb(255 155 168 / 42%);
+  background: rgb(255 155 168 / 10%);
+  color: var(--color-danger);
+}
+
+.statusNoShow {
+  border-color: rgb(245 207 112 / 42%);
+  background: rgb(245 207 112 / 10%);
+  color: var(--color-warning);
+}
+
+.bookingCode {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.bookingCode strong {
+  font-family: var(--font-family-mono);
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.confirmedBanner {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid rgb(142 230 168 / 36%);
+  border-radius: var(--radius-control);
+  background: rgb(142 230 168 / 9%);
+  color: var(--color-success);
+  font-size: 13px;
+  line-height: 1.45;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.confirmedBanner svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.appointmentDetails {
+  margin: 0;
+  display: grid;
+  gap: 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.appointmentDetails div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.appointmentDetails dt {
+  flex: none;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.appointmentDetails dd {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.tabularValue {
+  font-variant-numeric: tabular-nums;
+}
+
+.cardActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.secondaryButton {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.secondaryButton:hover:not(:disabled) {
+  background: var(--color-surface-selected);
+  border-color: var(--shop-accent, var(--color-accent));
+}
+
+.secondaryButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.copyNote {
+  margin: -6px 0 0;
+  font-size: 12px;
+  color: var(--color-success);
+}
+
+.cancelBlock {
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+
+.cancelRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.deadlineNote {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  max-width: 56ch;
+}
+
+.dangerButton {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid rgb(255 155 168 / 48%);
+  border-radius: var(--radius-control);
+  background: rgb(255 155 168 / 12%);
+  color: var(--color-danger);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.dangerButton:hover:not(:disabled) {
+  background: rgb(255 155 168 / 20%);
+}
+
+.dangerButton:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.cancelConfirmBox {
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  display: grid;
+  gap: 12px;
+}
+
+.cancelConfirmBox h4 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.cancelConfirmBox p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.cancelConfirmActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.deadlineClosedBox {
+  padding: 14px 16px;
+  border: 1px solid rgb(245 207 112 / 36%);
+  border-radius: var(--radius-control);
+  background: rgb(245 207 112 / 8%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.deadlineClosedBox p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text);
+  max-width: 56ch;
+}
+
+.cardFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+}
+
+.subtleButton {
+  min-height: 36px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--shop-accent, var(--color-accent));
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.subtleButton:hover {
+  color: var(--shop-accent-hover, var(--color-accent-hover));
+}
+
+.lookupContainer {
+  display: grid;
+  gap: 16px;
+}
+
+.shortcutBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  border: 1px solid var(--shop-accent, var(--color-accent));
+  border-radius: var(--radius-control);
+  background: var(--color-background);
+}
+
+.shortcutEyebrow {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--shop-accent, var(--color-accent));
+  margin-bottom: 2px;
+}
+
+.shortcutBanner p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text);
+}
+
+.shortcutActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.primaryInlineButton {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--shop-accent, var(--color-accent));
+  color: var(--shop-on-accent, var(--color-on-accent));
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primaryInlineButton:hover {
+  background: var(--shop-accent-hover, var(--color-accent-hover));
+}
+
+.lookupForm {
+  padding: 18px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-background);
+  display: grid;
+  gap: 16px;
+}
+
+.lookupIntro h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.lookupIntro p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.monoInline {
+  font-family: var(--font-family-mono);
+  color: var(--color-text);
+}
+
+.lookupFields {
+  display: grid;
+  grid-template-columns: minmax(180px, 0.8fr) minmax(220px, 1.2fr);
+  gap: 14px;
+}
+
+.lookupSubmitRow {
+  display: flex;
+  justify-content: flex-start;
+}
+
+@media (max-width: 780px) {
+  .dateStrip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .dateInputWrap {
+    flex: 1 1 100%;
+  }
+
+  .serviceChoiceGrid,
+  .barberChoiceGrid,
+  .formGrid,
+  .lookupFields {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .bookingSection {
+    padding: 18px;
+  }
+
+  .modeSwitch {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .modeTab {
+    min-height: 44px;
+    padding: 6px 10px;
+  }
+
+  .dateStrip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .slotButton {
+    min-height: 44px;
+  }
+
+  .appointmentDetails div {
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .appointmentDetails dd {
+    text-align: left;
+  }
+
+  .cardActions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .secondaryButton,
+  .submitButton,
+  .dangerButton {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .cancelConfirmActions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+}

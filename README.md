@@ -1,8 +1,20 @@
-# Base da plataforma de barbearias
+# Plataforma de barbearias
 
-Somente estrutura, dependências, configurações e documentação. Nenhuma funcionalidade foi implementada. `barber-platform` é um identificador técnico provisório; o nome do produto continua aberto.
+Primeiro incremento implementado: painel de consulta dos donos e gerentes da plataforma, com interface e servidor. `barber-platform` é um identificador técnico provisório; o nome do produto continua aberto.
 
-A interface ainda não monta uma aplicação React. O documento HTML (estrutura da página) está vazio intencionalmente. O servidor ainda não tem classe inicial, endereços de acesso, tabelas ou testes. Isso preserva o pedido de preparar a base sem desenvolver o produto.
+A interface apresenta entrada por senha, Visão geral e consultas de barbearias, assinaturas e cobranças. O servidor confere a sessão e as permissões, consulta o PostgreSQL (banco de dados) e recusa operações comerciais de escrita neste incremento. [Como iniciar, criar uma conta e testar](docs/platform-overview.md).
+
+## Planejamento do painel da plataforma
+
+Fluxo Tradicional escolhido em 11/11/2026. A direção escura com azul suave está aprovada; as regras e os preços ilustrados na imagem não estão automaticamente aprovados.
+
+- [Sistema de design — estética comum entre páginas](docs/design-system.md).
+- [Plano da interface e sequência de construção](docs/platform-admin-plan.md).
+- [Requisitos, regras de negócio e decisões pendentes](docs/platform-admin-requirements.md).
+- [Passagem ao responsável pelo servidor](docs/platform-admin-integration.md).
+- [Política para manter referências fora da main](docs/reference-policy.md).
+
+Os arquivos em `references/` existem somente nas linhas de desenvolvimento. Os documentos acima são independentes da presença da imagem e podem acompanhar futuras entregas à `main`. O pedido posterior definiu trabalho por funcionalidades completas, com interface e servidor na mesma entrega.
 
 ## Requisitos
 
@@ -30,9 +42,9 @@ npm.cmd run spec -- --version
 npm.cmd run spec:list
 ```
 
-`check:frontend` confere tipos (uso consistente dos valores) e regras de código. Como ainda não existe aplicação, verifica apenas a configuração presente. `build:frontend` gera somente o documento vazio de preparação.
+`check:frontend` confere tipos (uso consistente dos valores) e regras de código da interface. `build:frontend` gera os arquivos da aplicação. Esses comandos não substituem os testes de acesso e das consultas.
 
-Para conferir a preparação do servidor, com `JAVA_HOME` apontando para uma instalação Java 21:
+Para conferir o servidor, com `JAVA_HOME` apontando para Java 21 e as variáveis do banco configuradas conforme [o guia local](docs/platform-overview.md):
 
 ```powershell
 Set-Location backend
@@ -40,19 +52,19 @@ Set-Location backend
 Set-Location ..
 ```
 
-O comando resolve dependências e verifica a construção da base. Não testa funcionalidades: ainda não existem classes nem testes. O arquivo gerado não é um servidor executável. A geração de um servidor executável está desativada explicitamente no `pom.xml` até existir uma classe inicial.
+O comando verifica a aplicação e executa os testes com PostgreSQL real. O perfil de teste usa a área separada `backend_test`. O arquivo gerado agora é um servidor executável. Para usar Java 21 no Docker sem instalação global, consultar o guia local.
 
-Para conferir o documento vazio pelo navegador:
+Para iniciar a interface pelo navegador, com o servidor disponível na porta 8080:
 
 ```powershell
 npm.cmd run dev:frontend
 ```
 
-Abra `http://127.0.0.1:5173`. Uma página vazia é o resultado esperado nesta etapa. O encaminhamento de `/api` (endereços futuros do servidor) está preparado para `http://127.0.0.1:8080`, mas não há servidor implementado. `BACKEND_URL` em `frontend/.env` altera esse destino local. Para visualizar a versão construída da interface, use o comando `npm.cmd run preview --workspace frontend`.
+Abra `http://127.0.0.1:5173`. A página inicial solicita e-mail e senha; criar a conta individual pelo comando descrito no guia local. O encaminhamento de `/api` (comunicação com o servidor) usa `http://127.0.0.1:8080`. `BACKEND_URL` em `frontend/.env` altera esse destino local. Para visualizar a versão construída na porta 4173, use `npm.cmd run preview --workspace frontend`; a configuração mantém o encaminhamento local ao servidor.
 
 ## Banco local, quando necessário
 
-O banco não é necessário para verificar esta base. Para prepará-lo depois, com Docker Desktop iniciado:
+A construção isolada da interface dispensa o banco; consultas e testes do servidor exigem PostgreSQL. Para prepará-lo com Docker Desktop iniciado:
 
 ```powershell
 Copy-Item .env.example .env
@@ -68,7 +80,7 @@ npm.cmd run db:down
 
 O banco escuta somente na própria máquina. Os dados permanecem no volume (armazenamento do serviço) após `db:down`. A conta criada pela imagem tem permissões administrativas e serve somente ao desenvolvimento local; uma implantação real precisará separar a conta da aplicação da conta de alterações do banco.
 
-Alternativa: instalar PostgreSQL 18 diretamente na máquina e criar banco, usuário e senha próprios. O exemplo `backend/.env.example` mostra as variáveis correspondentes. Spring Boot não lê esse arquivo automaticamente: configure as variáveis no terminal ou na ferramenta de desenvolvimento. Não há servidor para iniciar nesta etapa.
+Alternativa: instalar PostgreSQL 18 diretamente na máquina e criar banco, usuário e senha próprios. O exemplo `backend/.env.example` mostra as variáveis correspondentes. Spring Boot não lê esse arquivo automaticamente: configure as variáveis no terminal ou na ferramenta de desenvolvimento.
 
 ## Outros sistemas
 
@@ -86,7 +98,7 @@ npm.cmd run spec -- list --specs
 
 Abra esta pasta como projeto no Codex e inicie uma nova conversa para carregar as instruções instaladas em `.agents/skills/`. Os nomes exatos das instruções disponíveis estão em `docs/openspec.md`.
 
-Decisões de produto estão em `docs/product-decisions.md`; a configuração em `openspec/config.yaml` fornece esse contexto às próximas propostas. Ainda não há mudanças propostas nem especificações de funcionalidades. Não foi criado trabalho de implementação automaticamente.
+Decisões de produto estão em `docs/product-decisions.md`; `openspec/config.yaml` preserva o contexto da preparação inicial e precisa ser atualizado antes de uma futura proposta por esse fluxo. Este incremento seguiu o Fluxo Tradicional e não criou artefatos OpenSpec (documentos específicos desse processo).
 
 ## Organização e limites
 
@@ -98,7 +110,7 @@ Decisões de produto estão em `docs/product-decisions.md`; a configuração em 
 - `docs/verification.md`: verificações executadas e limitações.
 - `openspec/` e `.agents/skills/`: preparação para planejar próximas mudanças.
 
-Não há acesso de usuários, pagamento, cadastro, agenda, dados demonstrativos, personalização visual ou proteção implementados. Nenhuma aplicação foi implantada.
+O incremento atual inclui acesso administrativo e consultas, sem cadastro de barbearias, reservas, integração de pagamento ou personalização pública. Dados demonstrativos desta sessão existem apenas no ambiente local, separados do início normal. Não houve publicação da aplicação.
 
 Repositório fornecido pelo usuário: [MatheusAgra/agendamento-barbearias](https://github.com/MatheusAgra/agendamento-barbearias). A cópia local está vinculada a esse destino. Ele já existia, vazio e público; sua visibilidade foi preservada. As instruções em `docs/verification.md` registram a entrega da base.
 
